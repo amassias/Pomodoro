@@ -281,7 +281,7 @@
   .app-container .mobile-nav button { min-height: 44px; font-size: 0.72rem; }
   .main-content { align-items: flex-start; padding-top: 2rem; margin-bottom: 7rem; }
   .brand-block > div span { display: none; }
-  .shared-session > span:not(.shared-status), .shared-session strong { display: none; }
+  .shared-session > span:not(.shared-status, .shared-problem), .shared-session > strong { display: none; }
   .settings-btn span, .recommend-btn span { display: none; }
   .settings-btn, .recommend-btn { width: 42px; min-width: 42px; padding: 0; }
   .ambient-label { display: none; }

@@ -8,7 +8,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { startBackgroundInterval } from "../lib/backgroundInterval";
 import { supabase } from "../lib/supabase";
+// The server will never admit this tab again, so the room must release its timer.
+const ROOM_CLOSED = /removed from this room|room locked|room full|room unavailable or expired/i;
 const SharedSessionContext = createContext(null);
 const fromUrl = () => {
   const p = new URLSearchParams(location.search);
@@ -46,9 +49,11 @@ export const SharedSessionProvider = ({ children }) => {
   const member = useRef(
     storage.getItem("world-focus-room-member") || crypto.randomUUID(),
   );
-  const latest = useRef(null);
+  const publishedSignature = useRef(null);
+  const lastTimer = useRef(null);
   const epoch = useRef(0);
   const requestChain = useRef(Promise.resolve());
+  const publishRef = useRef(null);
   useEffect(() => {
     storage.setItem("world-focus-room-member", member.current);
   }, []);
@@ -68,19 +73,22 @@ export const SharedSessionProvider = ({ children }) => {
     },
     [profile, room],
   );
-  const leaveRoom = useCallback(() => {
-    const old = room;
+  const closeRoom = useCallback((reason = "") => {
     epoch.current++;
     setRoom(null);
     setSnapshot(null);
-    setError("");
+    setError(reason);
     setConnectionStatus("idle");
-    latest.current = null;
+    publishedSignature.current = null;
+    lastTimer.current = null;
     const url = new URL(location.href);
     for (const k of ["room", "roomKey", "expires"]) url.searchParams.delete(k);
     history.replaceState({}, "", url);
-    if (old) call("leave", {}, old).catch(() => {});
-  }, [call, room]);
+  }, []);
+  const leaveRoom = useCallback(() => {
+    closeRoom();
+    if (room) call("leave", {}, room).catch(() => {});
+  }, [call, closeRoom, room]);
   const update = useCallback((data) => {
     setSnapshot(data);
     setConnectionStatus("connected");
@@ -96,9 +104,16 @@ export const SharedSessionProvider = ({ children }) => {
       inFlight = true;
       try {
         const data = await call(action);
-        if (!cancelled && epoch.current === current) update(data);
+        if (!cancelled && epoch.current === current) {
+          update(data);
+          // Send again a timer change that a network failure swallowed.
+          if (data.isHost && lastTimer.current && !publishedSignature.current)
+            publishRef.current?.(lastTimer.current);
+        }
       } catch (failure) {
-        if (!cancelled) {
+        if (!cancelled && ROOM_CLOSED.test(failure.message)) {
+          closeRoom(failure.message);
+        } else if (!cancelled) {
           setError(failure.message);
           setConnectionStatus("error");
         }
@@ -107,12 +122,12 @@ export const SharedSessionProvider = ({ children }) => {
       }
     };
     poll("join");
-    const timer = setInterval(() => poll(), 3000);
+    const stop = startBackgroundInterval(() => poll(), 3000);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stop();
     };
-  }, [call, room, update]);
+  }, [call, closeRoom, room, update]);
   const perform = useCallback(
     (action, payload) => {
       const current = epoch.current;
@@ -121,9 +136,11 @@ export const SharedSessionProvider = ({ children }) => {
         .then(() => call(action, payload))
         .then((data) => {
           if (epoch.current === current) update(data);
+          return true;
         })
         .catch((failure) => {
           if (epoch.current === current) setError(failure.message);
+          return false;
         });
       return requestChain.current;
     },
@@ -159,13 +176,20 @@ export const SharedSessionProvider = ({ children }) => {
         timer.durationMs,
         timer.completedFocusSessions,
       ]);
-      if (snapshot?.isHost && latest.current !== signature) {
-        latest.current = signature;
-        perform("timer", timer);
+      if (snapshot?.isHost && publishedSignature.current !== signature) {
+        publishedSignature.current = signature;
+        lastTimer.current = timer;
+        perform("timer", timer).then((sent) => {
+          if (!sent && publishedSignature.current === signature)
+            publishedSignature.current = null;
+        });
       }
     },
     [perform, snapshot?.isHost],
   );
+  useEffect(() => {
+    publishRef.current = publishTimerState;
+  }, [publishTimerState]);
   const sendRoomEvent = useCallback(
     (payload) => {
       if (payload?.text?.trim()) return perform("message", payload);
@@ -193,7 +217,10 @@ export const SharedSessionProvider = ({ children }) => {
     [perform, snapshot?.locked],
   );
   const kickParticipant = useCallback(
-    (targetId) => perform("kick", { targetId }),
+    // A ban follows one browser tab. Locking the room stops the same link from letting them back in.
+    async (targetId) => {
+      if (await perform("kick", { targetId })) await perform("lock", { locked: true });
+    },
     [perform],
   );
   const shareUrl = useMemo(() => {
@@ -218,7 +245,6 @@ export const SharedSessionProvider = ({ children }) => {
     isReady:
       snapshot?.participants?.find((p) => p.id === snapshot.memberId)?.ready ||
       false,
-    profile,
     publishTimerState,
     createRoom,
     leaveRoom,

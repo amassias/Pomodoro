@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   SharedSessionProvider,
   useSharedSession,
 } from "./SharedSessionProvider";
-const backend = vi.hoisted(() => ({ calls: [], locked: false, ready: false }));
+const backend = vi.hoisted(() => ({ calls: [], locked: false, ready: false, fail: null }));
 vi.mock("../lib/supabase", () => ({
   supabase: {
     rpc: async (_name, args) => {
       backend.calls.push(args);
+      if (backend.fail?.(args)) return { data: null, error: new Error(backend.failure) };
       if (args.p_action === "ready") backend.ready = args.p_payload.ready;
       if (args.p_action === "lock") backend.locked = args.p_payload.locked;
       return {
@@ -35,6 +36,10 @@ const Harness = () => {
       <button onClick={r.toggleReady}>Ready</button>
       <button onClick={r.toggleRoomLock}>Lock</button>
       <button onClick={r.leaveRoom}>Leave</button>
+      <button onClick={() => r.kickParticipant("other")}>Kick</button>
+      <button onClick={() => r.publishTimerState({ mode: "focus", isActive: false, remainingMs: 1000 })}>Publish</button>
+      <p>{r.roomId ? "In room" : "No room"}</p>
+      <p>{r.error}</p>
       <p>{r.connectionStatus}</p>
       <p>{r.roomLocked ? "Locked" : "Open"}</p>
       <p>{r.isReady ? "Ready now" : "Not ready"}</p>
@@ -45,6 +50,7 @@ beforeEach(() => {
   backend.calls = [];
   backend.locked = false;
   backend.ready = false;
+  backend.fail = null;
   sessionStorage.clear();
   window.history.replaceState({}, "", "/");
 });
@@ -68,3 +74,40 @@ it("uses admitted server state for ready, locking and leaving", async () => {
   expect(screen.getByText("idle")).toBeTruthy();
   expect(window.location.search).toBe("");
 });
+
+const openRoom = async () => {
+  render(
+    <SharedSessionProvider>
+      <Harness />
+    </SharedSessionProvider>,
+  );
+  fireEvent.click(screen.getByText("Create"));
+  await screen.findByText("connected");
+};
+it("locks the room when someone is removed", async () => {
+  await openRoom();
+  fireEvent.click(screen.getByText("Kick"));
+  await screen.findByText("Locked");
+});
+it("leaves a room that no longer admits this tab and says why", async () => {
+  backend.failure = "Removed from this room";
+  backend.fail = (args) => args.p_action === "join";
+  window.history.replaceState({}, "", "/?room=abcdefgh&roomKey=abcdefghijklmnop");
+  render(
+    <SharedSessionProvider>
+      <Harness />
+    </SharedSessionProvider>,
+  );
+  await screen.findByText("No room");
+  expect(screen.getByText("Removed from this room")).toBeTruthy();
+  expect(window.location.search).toBe("");
+});
+it("sends the host timer again after a network failure", async () => {
+  await openRoom();
+  let attempts = 0;
+  backend.failure = "Network down";
+  backend.fail = (args) => args.p_action === "timer" && ++attempts === 1;
+  fireEvent.click(screen.getByText("Publish"));
+  await screen.findByText("Network down");
+  await waitFor(() => expect(attempts).toBe(2), { timeout: 5000 });
+}, 8000);

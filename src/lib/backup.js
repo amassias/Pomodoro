@@ -1,5 +1,5 @@
 import { getLocalDateKey } from './date';
-import { normalizeTasks, normalizeArchivedTasks, normalizeHistory, publicSettings } from './userState';
+import { ALARM_REPEAT, COLLECTION_SETTINGS, POSITIVE_INTEGER_SETTINGS, PRESET_DURATIONS, VOLUME_SETTINGS, normalizeTasks, normalizeArchivedTasks, normalizeHistory, publicSettings } from './userState';
 
 const isRecord = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const validTask = task => isRecord(task) && (typeof task.id === 'string' || typeof task.id === 'number') && typeof task.text === 'string'
@@ -28,18 +28,18 @@ export const parseBackup = (text) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || getLocalDateKey(new Date(`${date}T00:00:00`)) !== date || !Array.isArray(sessions)
       || sessions.some(session => !isRecord(session) || (session.duration != null && (!Number.isFinite(Number(session.duration)) || Number(session.duration) <= 0)))) throw new Error('Invalid session history');
   }
-  for (const key of ['focusDuration', 'shortBreakDuration', 'longBreakDuration', 'dailyGoal', 'weeklyGoal']) {
+  for (const key of POSITIVE_INTEGER_SETTINGS) {
     if (data.settings[key] != null && (!Number.isInteger(Number(data.settings[key])) || Number(data.settings[key]) <= 0)) throw new Error('Invalid duration');
   }
-  for (const key of ['alarmVolume', 'tickingVolume']) {
+  for (const key of VOLUME_SETTINGS) {
     if (data.settings[key] != null && (!Number.isFinite(Number(data.settings[key])) || Number(data.settings[key]) < 0 || Number(data.settings[key]) > 100)) throw new Error('Invalid volume');
   }
-  if (data.settings.alarmRepeat != null && (!Number.isInteger(Number(data.settings.alarmRepeat)) || Number(data.settings.alarmRepeat) < 1 || Number(data.settings.alarmRepeat) > 10)) throw new Error('Invalid alarm repeat');
-  for (const key of ['customPresets', 'atmosphereCollections', 'routines']) {
+  if (data.settings.alarmRepeat != null && (!Number.isInteger(Number(data.settings.alarmRepeat)) || Number(data.settings.alarmRepeat) < ALARM_REPEAT.min || Number(data.settings.alarmRepeat) > ALARM_REPEAT.max)) throw new Error('Invalid alarm repeat');
+  for (const key of COLLECTION_SETTINGS) {
     if (data.settings[key] != null && (!Array.isArray(data.settings[key]) || data.settings[key].some(item => !isRecord(item) || typeof item.id !== 'string' || typeof item.name !== 'string'))) throw new Error('Invalid preferences');
   }
   if (data.settings.routines?.some(routine => !Array.isArray(routine.tasks) || routine.tasks.some(task => !isRecord(task) || typeof task.text !== 'string' || (task.subtasks != null && !Array.isArray(task.subtasks))))) throw new Error('Invalid routines');
-  if (data.settings.customPresets?.some(preset => ['focusDuration', 'shortBreakDuration', 'longBreakDuration'].some(key => !Number.isInteger(Number(preset[key])) || Number(preset[key]) <= 0))) throw new Error('Invalid presets');
+  if (data.settings.customPresets?.some(preset => PRESET_DURATIONS.some(key => !Number.isInteger(Number(preset[key])) || Number(preset[key]) <= 0))) throw new Error('Invalid presets');
   if (data.favoriteCities != null && (!Array.isArray(data.favoriteCities) || data.favoriteCities.some(id => typeof id !== 'string'))) throw new Error('Invalid favorites');
   if (data.customLocations != null && (!isRecord(data.customLocations) || Object.values(data.customLocations).some(location => !isRecord(location) || typeof location.id !== 'string' || typeof location.name !== 'string'))) throw new Error('Invalid locations');
   return {

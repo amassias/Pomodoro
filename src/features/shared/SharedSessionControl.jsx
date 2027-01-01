@@ -22,8 +22,7 @@ const SharedSessionControl = () => {
   return (
     <div className="shared-session" aria-label="Shared focus session">
       <span className={`shared-status ${connectionStatus}`}></span>
-      <span role="status">{connectionStatus === 'error' ? 'Connection unavailable' : connectionStatus === 'connecting' ? 'Connecting…' : connectionStatus === 'expired' ? 'Invite expired' : 'Connected'}</span>
-      {error && <span role="status">{error}</span>}
+      <span role="status" className={connectionStatus === 'connected' && !error ? undefined : 'shared-problem'}>{connectionStatus === 'error' ? 'Connection unavailable' : connectionStatus === 'connecting' ? 'Connecting…' : error || 'Connected'}</span>
       <strong>{isHost ? 'Hosting' : 'Joined'}</strong>
       <span>{participantCount} {participantCount === 1 ? 'person' : 'people'}</span>
       {expiresAt && <span title="Invite links expire automatically after four hours">Temporary room</span>}
@@ -37,7 +36,7 @@ const SharedSessionControl = () => {
           <button className="shared-leave" onClick={leaveRoom}>Leave</button>
         </div>
         <div className="shared-panel-heading"><strong>People</strong></div>
-        <div className="participant-list">{participants.map(participant => <div key={`${participant.id}-${participant.phx_ref || participant.joinedAt}`}><span>{participant.avatar || '🙂'} {participant.name || 'Focus friend'} {participant.ready ? '✓' : ''}</span>{isHost && participant.role !== 'host' && <button onClick={() => kickParticipant(participant.id)}>Remove</button>}</div>)}</div>
+        <div className="participant-list">{participants.map(participant => <div key={`${participant.id}-${participant.phx_ref || participant.joinedAt}`}><span>{participant.avatar || '🙂'} {participant.name || 'Focus friend'} {participant.ready ? '✓' : ''}</span>{isHost && participant.role !== 'host' && <button onClick={() => kickParticipant(participant.id)} aria-label={`Remove ${participant.name || 'participant'} and lock the room`} title="Also locks the room so they cannot rejoin">Remove</button>}</div>)}</div>
         <div className="shared-reactions"><button onClick={() => sendReaction('👏')}>👏</button><button onClick={() => sendReaction('💪')}>💪</button><button onClick={() => sendReaction('☕')}>☕</button></div>
         <div className="shared-messages" aria-live="polite">{messages.length === 0 ? <p className="shared-empty-history">No messages yet. Messages are stored while the room is active.</p> : messages.map(message => <p key={message.id}><span>{message.senderAvatar} {message.senderName}</span> {message.text}</p>)}</div>
         <form onSubmit={(event) => { event.preventDefault(); sendMessage(chatText); setChatText(''); }}><input value={chatText} onChange={(event) => setChatText(event.target.value)} placeholder="Quiet message" maxLength="280" aria-label="Shared session message" /><button type="submit">Send</button></form>

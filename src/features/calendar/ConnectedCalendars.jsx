@@ -8,15 +8,26 @@ import {
   readCalendarEvents,
   writeCalendarEvent,
 } from "./calendarConnectors";
+const PROVIDERS = {
+  google: {
+    name: "Google",
+    defaultClientId: import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID,
+    connect: connectGoogle,
+    prepare: loadGoogleIdentity,
+  },
+  outlook: {
+    name: "Outlook",
+    defaultClientId: import.meta.env.VITE_MICROSOFT_CALENDAR_CLIENT_ID,
+    connect: connectOutlook,
+  },
+};
+// A quick retry reuses the same block so it cannot be saved twice; a later one starts from now.
+const RETRY_WINDOW_MS = 5 * 60 * 1000;
 const Provider = ({ provider, createEvent }) => {
-  const name = provider === "google" ? "Google" : "Outlook";
+  const { name, defaultClientId, connect: requestToken, prepare } = PROVIDERS[provider];
   const [clientId, setClientId] = useState(
     () =>
-      readJson(`calendar-client:${provider}`, "") ||
-      (provider === "google"
-        ? import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID
-        : import.meta.env.VITE_MICROSOFT_CALENDAR_CLIENT_ID) ||
-      "",
+      readJson(`calendar-client:${provider}`, "") || defaultClientId || "",
   );
   const [token, setToken] = useState(null);
   const [calendars, setCalendars] = useState([]);
@@ -26,18 +37,15 @@ const Provider = ({ provider, createEvent }) => {
   const [busy, setBusy] = useState(false);
   const transaction = useRef(null);
   useEffect(() => {
-    if (provider === "google")
-      loadGoogleIdentity().catch(() =>
-        setStatus("Google sign-in unavailable. Try reopening this section."),
-      );
-  }, [provider]);
+    prepare?.().catch(() =>
+      setStatus(`${name} sign-in unavailable. Try reopening this section.`),
+    );
+  }, [name, prepare]);
   const connect = async () => {
     setBusy(true);
     setStatus("");
     try {
-      const next = await (provider === "google"
-        ? connectGoogle(clientId)
-        : connectOutlook(clientId));
+      const next = await requestToken(clientId);
       setToken(next);
       const list = await readCalendars(provider, next);
       setCalendars(list);
@@ -67,6 +75,9 @@ const Provider = ({ provider, createEvent }) => {
   const save = async () => {
     setBusy(true);
     try {
+      const previous = transaction.current;
+      if (previous && Date.now() - previous.event.start.getTime() > RETRY_WINDOW_MS)
+        transaction.current = null;
       transaction.current ||= { id: crypto.randomUUID(), event: createEvent() };
       await writeCalendarEvent(
         provider,
