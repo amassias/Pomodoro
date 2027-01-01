@@ -64,3 +64,18 @@ it('searches across categories and returns focus to the launcher after selection
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement).toBe(trigger);
 });
+
+it('opens scene search with a shortcut and selects a result by keyboard', async () => {
+  const user = userEvent.setup();
+  const select = vi.fn();
+  const cities = {
+    lake: { name: 'Lake Como', category: 'Nature', id: 'abcdefghijl' },
+    forest: { name: 'Forest', category: 'Nature', id: 'abcdefghijm' },
+  };
+  render(<CitySelector currentCity="lake" cities={cities} onSelect={select} />);
+  await user.keyboard('{Control>}k{/Control}');
+  expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+  await user.keyboard('nature{ArrowDown}{ArrowRight}{Enter}');
+  expect(select).toHaveBeenCalledWith('forest');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

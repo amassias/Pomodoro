@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import './CitySelector.css';
 import Icon from '../../components/ui/Icon';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
 import { useAskDialog } from '../../components/ui/useAskDialog';
 import { moveItem } from '../../lib/moveItem';
@@ -75,6 +75,43 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
     setQuery('');
   }, []);
   useDialogFocus({ open: isExpanded, onClose: closeExpandedMenu, dialogRef: pickerRef });
+
+  useEffect(() => {
+    const openSearch = event => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k' ||
+          event.shiftKey || event.altKey || event.defaultPrevented || settings.shortcutsEnabled === false ||
+          document.querySelector('[aria-modal="true"], dialog[open]') ||
+          event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      event.preventDefault();
+      setIsExpanded(true);
+    };
+    window.addEventListener('keydown', openSearch);
+    return () => window.removeEventListener('keydown', openSearch);
+  }, [settings.shortcutsEnabled]);
+
+  const navigateScenes = event => {
+    if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const searching = event.target.type === 'search';
+    if (!searching && !event.target.matches('.city-select-button')) return;
+    if (searching && !['Enter', 'ArrowDown'].includes(event.key)) return;
+    const grid = pickerRef.current.querySelector('.city-grid');
+    if (!grid) return;
+    const buttons = Array.from(grid.querySelectorAll('.city-select-button'));
+    if (!buttons.length) return;
+    if (searching) {
+      event.preventDefault();
+      if (event.key === 'Enter') buttons[0].click();
+      else buttons[0].focus();
+      return;
+    }
+    if (!event.key.startsWith('Arrow')) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns };
+    const next = buttons.indexOf(event.target) + delta[event.key];
+    event.preventDefault();
+    if (next < 0) pickerRef.current.querySelector('input[type="search"]').focus();
+    else buttons[next]?.focus();
+  };
 
   const updateCollections = (change) => setSettings(prev => ({ ...prev, atmosphereCollections: change(Array.isArray(prev.atmosphereCollections) ? prev.atmosphereCollections : []) }));
 
@@ -157,7 +194,7 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
           ))}
         </div>
 
-        <div className="city-grid" key={search || effectiveActiveCategory}>
+        <div className="city-grid" key={search ? 'results' : effectiveActiveCategory}>
           {!visibleCitiesEntry.length && <p className="status-msg" role="status">No matching scenes. Try another location or category.</p>}
           {visibleCitiesEntry.map(([key, city]) => {
             const isFav = favoriteCities.includes(key);
@@ -165,7 +202,15 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
             return (
               <div key={key} className={`city-btn ${currentCity === key ? 'active' : ''}`}>
                 <div className="city-btn-inner">
-                  <button type="button" className="city-select-button" aria-pressed={currentCity === key} onClick={() => { onSelect(key); closeExpandedMenu(); }}>
+                  <button type="button" className="city-select-button"
+                    onPointerMove={event => {
+                      if (event.pointerType !== 'mouse') return;
+                      const card = event.currentTarget;
+                      const box = card.getBoundingClientRect();
+                      card.style.setProperty('--light-x', (event.clientX - box.left) + 'px');
+                      card.style.setProperty('--light-y', (event.clientY - box.top) + 'px');
+                    }}
+                    aria-pressed={currentCity === key} onClick={() => { onSelect(key); closeExpandedMenu(); }}>
                     <img alt="" loading="lazy" referrerPolicy="no-referrer"
                       src={`https://i.ytimg.com/vi/${city.id}/mqdefault.jpg`}
                       onError={event => { event.currentTarget.hidden = true; }}
@@ -211,14 +256,17 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
   return (
     <>
       <footer className="bottom-bar glass-panel location-menu-compact location-menu-low">
-        <button type="button" className="footer-header" aria-haspopup="dialog" aria-expanded={isExpanded} onClick={() => setIsExpanded(true)}>
+        <button type="button" className="footer-header"
+          aria-keyshortcuts={settings.shortcutsEnabled === false ? undefined : 'Meta+k Control+k'}
+          title={settings.shortcutsEnabled === false ? 'Atmospheres' : 'Atmospheres (⌘ K / Ctrl K)'}
+          aria-haspopup="dialog" aria-expanded={isExpanded} onClick={() => setIsExpanded(true)}>
           <p className="location-text">{isLoading ? 'Loading locations…' : currentCity && currentCityName ? `Studying ${cities?.[currentCity]?.category === 'Focus' ? 'with' : 'in'} ${currentCityName}` : error ? 'Unable to load locations' : 'No available locations'}</p>
           <span className="chevron"><Icon name="chevron-up" /></span>
         </button>
       </footer>
       {isExpanded && createPortal(
         <div className="scene-shade" onClick={event => { if (event.target === event.currentTarget) closeExpandedMenu(); }}>
-          <section className="scene-picker" role="dialog" aria-modal="true" aria-labelledby="scene-title" ref={pickerRef}>
+          <section className="scene-picker" role="dialog" aria-modal="true" aria-labelledby="scene-title" ref={pickerRef} onKeyDown={navigateScenes}>
             <header>
               <h2 id="scene-title">Atmospheres</h2>
               <input type="search" aria-label="Search all scenes" placeholder="Search all scenes…" value={query}

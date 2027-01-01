@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { UserDataProvider, useUserData } from './UserDataProvider';
 const backend=vi.hoisted(()=>({userId:'one',callbacks:[]}));
@@ -15,6 +15,7 @@ it('ignores a late realtime callback from the previous account after switching u
   backend.userId='one';backend.callbacks=[];
   const view=render(<UserDataProvider><Harness /></UserDataProvider>);
   await screen.findByText('One');
+  await waitFor(() => expect(backend.callbacks[0]).toBeTypeOf('function'));
   const oldCallback=backend.callbacks[0];
   backend.userId='two';view.rerender(<UserDataProvider><Harness /></UserDataProvider>);
   await screen.findByText('Two');

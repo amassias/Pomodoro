@@ -163,3 +163,18 @@ body:has(.scene-shade) { overflow: hidden; }
 @keyframes scene-arrival {
   from { opacity: 0; transform: translateY(6px); }
 }
+
+.city-select-button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .city-select-button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(120px circle at var(--light-x, 50%) var(--light-y, 50%), #fff7da35, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease-out;
+  }
+  .city-select-button:hover::before { opacity: 1; }
+}
