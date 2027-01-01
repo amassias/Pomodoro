@@ -147,3 +147,13 @@ Contrôle local final : lint sans erreur ni warning, suite de régression, build
 - [x] Suppression du panneau vidéo visible et des commandes YouTube dans l’interface ; lecture de la radio pilotée par les commandes compactes.
 - [x] Pochette, déplacement de la carte, lecture/pause, volume et pause pendant l’alarme conservés.
 - [x] Vérification navigateur : lecture puis pause de la radio ; présentation ordinateur et mobile. Tests : 88 réussis, lint et build réussis.
+
+### Revue complète — 1er janvier 2027
+
+- [x] Synchro : comparaison indépendante de l'ordre des clés, tâches archivées stables, fin des écritures en boucle, travail conservé après un premier chargement échoué.
+- [x] Minuteur : une seule session comptée, date de fin réelle, minuteur propre à chaque compte, précision en arrière-plan.
+- [x] Salles partagées : sortie automatique quand l'accès est retiré, verrouillage après une exclusion, renvoi du minuteur après une coupure.
+- [x] Lieux : 26 directs terminés remplacés ou retirés, lecture vérifiée dans le navigateur (voir LOCATION_SOURCES.md).
+- [x] Objectif hebdomadaire par jour, ordre des ambiances enregistrées, ordre des tâches sans glisser, routines supprimables.
+- [x] Popups natives remplacées par des dialogues intégrés ; recouvrements mobiles, focus, contraste et cibles tactiles corrigés.
+- [ ] Décision produit : lecteur YouTube masqué de la radio, contraire aux exigences de YouTube.
