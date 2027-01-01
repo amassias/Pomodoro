@@ -35,7 +35,7 @@
 .brand-block span:not(.brand-mark) { color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; }
 .brand-mark { flex: 0 0 auto; }
 .brand-mark { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-color); box-shadow: 0 0 18px var(--accent-color); }
-.sync-indicator { margin-right: auto; flex: 0 0 auto; white-space: nowrap; padding: 0.35rem 0.55rem; border-radius: 999px; color: var(--text-muted); background: rgba(255,255,255,0.04); font-size: 0.72rem; line-height: 1.2; text-transform: capitalize; }
+.sync-indicator { margin-right: auto; flex: 0 0 auto; white-space: nowrap; padding: 0.35rem 0.55rem; border-radius: 999px; color: var(--text-muted); background: rgba(255,255,255,0.04); font-size: 0.72rem; line-height: 1.2; }
 .sync-indicator.synced { color: var(--success-color); }
 .sync-indicator.error { color: var(--accent-color); }
 .ambient-label { display: none; position: fixed; left: 1.25rem; bottom: 1.3rem; display: flex; align-items: center; gap: 0.45rem; color: var(--text-secondary); font-size: 0.72rem; z-index: 90; text-transform: uppercase; letter-spacing: 0.12em; }

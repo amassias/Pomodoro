@@ -57,8 +57,10 @@ const Report = () => {
     return { key, minutes, level: minutes >= 120 ? 4 : minutes >= 75 ? 3 : minutes >= 25 ? 2 : minutes > 0 ? 1 : 0 };
   }), [pomodoroHistory]);
 
-  const savePomodoroData = useCallback((durationMinutes, { sessionId, taskId, taskName, result, difficulty, interruptions, notes } = {}) => {
-    const today = getLocalDateKey();
+  const savePomodoroData = useCallback((durationMinutes, { sessionId, taskId, taskName, result, difficulty, interruptions, notes, endedAt } = {}) => {
+    // A session recovered after a reload belongs to the day it ended.
+    const finishedAt = new Date(endedAt ?? Date.now());
+    const today = getLocalDateKey(finishedAt);
 
     setPomodoroHistory((prevHistory) => {
       const history = prevHistory && typeof prevHistory === 'object' ? { ...prevHistory } : {};
@@ -72,7 +74,7 @@ const Report = () => {
       const entry = {
         sessionId: sessionId || crypto.randomUUID(),
         duration: durationMinutes,
-        timestamp: new Date().toISOString(),
+        timestamp: finishedAt.toISOString(),
         completed: true
       };
 
@@ -98,6 +100,7 @@ const Report = () => {
       duration,
       taskId: activeTask?.id || null,
       taskName: activeTask?.text || null,
+      endedAt: event.detail.endedAt,
     };
     if (handledSessionsRef.current.has(sessionId)) return;
     handledSessionsRef.current.add(sessionId);

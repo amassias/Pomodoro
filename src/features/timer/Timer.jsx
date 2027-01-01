@@ -4,13 +4,23 @@ import { requestNotificationPermission, showNotification } from '../../lib/notif
 import { emitFocusCompletion } from '../../lib/sessionEvents';
 import { getModeMinutes } from '../../lib/timer';
 import { clearTimerSession, readTimerSession, writeTimerSession } from '../../lib/timerSession';
+import { startBackgroundInterval } from '../../lib/backgroundInterval';
 import { useSharedSession } from '../../providers/SharedSessionProvider';
 import CalendarActions from '../calendar/CalendarActions';
 
-const Timer = ({ settings, updateSettings }) => {
+// A timer started before signing in follows the user into their account.
+const readInitialSession = (userId) => {
+  const options = { allowExpired: true };
+  const own = readTimerSession(undefined, Date.now(), { ...options, userId });
+  if (own || !userId) return own;
+  const guest = readTimerSession(undefined, Date.now(), options);
+  return guest?.isActive ? guest : null;
+};
+
+const Timer = ({ settings, updateSettings, userId = null }) => {
   const { roomId, isHost, remoteTimerState, publishTimerState, sendRoomEvent } = useSharedSession();
   const sharedLocked = Boolean(roomId && !isHost);
-  const [initialSession] = useState(() => readTimerSession(undefined, Date.now(), { allowExpired: true }));
+  const [initialSession] = useState(() => readInitialSession(userId));
   const initialRemainingMs = initialSession?.remainingMs ?? getModeMinutes('focus', settings) * 60 * 1000;
   const initialTotalSeconds = Math.ceil(initialRemainingMs / 1000);
   const [minutes, setMinutes] = useState(() => Math.floor(initialTotalSeconds / 60));
@@ -32,9 +42,25 @@ const Timer = ({ settings, updateSettings }) => {
   const durationMsRef = useRef(initialSession?.durationMs ?? getModeMinutes(initialSession?.mode ?? 'focus', settings) * 60 * 1000);
   const transitionRef = useRef(null);
   const completionHandledRef = useRef(false);
+  const followedSinceRef = useRef(null);
   const sharedLockedRef = useRef(sharedLocked);
   useEffect(() => { sharedLockedRef.current = sharedLocked; }, [sharedLocked]);
   useEffect(() => () => clearTimeout(transitionRef.current), []);
+
+  useEffect(() => { if (userId) clearTimerSession(); }, [userId]);
+
+  // Put the timer at the start of a phase, stopped. This also cancels a pending transition.
+  const loadPhase = useCallback((nextMode, mins) => {
+    clearTimeout(transitionRef.current);
+    completionHandledRef.current = false;
+    durationMsRef.current = mins * 60 * 1000;
+    remainingMsRef.current = mins * 60 * 1000;
+    endAtRef.current = null;
+    setMode(nextMode);
+    setIsActive(false);
+    setMinutes(mins);
+    setSeconds(0);
+  }, []);
 
   // Keep refs in sync with state/props
   useEffect(() => {
@@ -83,7 +109,8 @@ const Timer = ({ settings, updateSettings }) => {
 
   // Keep timing side effects outside React state updaters (which may run twice).
   const toggleTimer = useCallback(() => {
-    if (sharedLocked) return;
+    // A finished phase is waiting for its transition; starting it again would count it twice.
+    if (sharedLocked || (!isActive && remainingMsRef.current <= 0)) return;
     playClickSound();
     // Ask for notification permission once on first start
     if (!notifPermissionRequested.current) {
@@ -104,19 +131,12 @@ const Timer = ({ settings, updateSettings }) => {
   // Stable reset callback using refs to access current mode/settings
   const resetTimer = useCallback(() => {
     if (sharedLocked) return;
-    clearTimeout(transitionRef.current);
-    completionHandledRef.current = false;
-    setIsActive(false);
-    const mins = getModeMinutes(modeRef.current, settingsRef.current);
-    durationMsRef.current = mins * 60 * 1000;
-    remainingMsRef.current = mins * 60 * 1000;
-    endAtRef.current = null;
-    setMinutes(mins);
-    setSeconds(0);
-    clearTimerSession();
-  }, [sharedLocked]);
+    loadPhase(modeRef.current, getModeMinutes(modeRef.current, settingsRef.current));
+    clearTimerSession(undefined, userId);
+  }, [sharedLocked, loadPhase, userId]);
 
   const addFiveMinutes = () => {
+    if (remainingMsRef.current <= 0) return;
     const extra = 5 * 60 * 1000;
     durationMsRef.current += extra;
     remainingMsRef.current += extra;
@@ -176,8 +196,8 @@ const Timer = ({ settings, updateSettings }) => {
       remainingMs: remainingMsRef.current,
       durationMs: durationMsRef.current,
       completedFocusSessions: pomodorosCompletedRef.current,
-    });
-  }, [mode, isActive, minutes, seconds]);
+    }, undefined, userId);
+  }, [mode, isActive, minutes, seconds, userId]);
 
   useEffect(() => {
     if (!roomId || !isHost) return;
@@ -204,6 +224,8 @@ const Timer = ({ settings, updateSettings }) => {
       if (remoteTimerState.isActive && remaining > 0 && (remoteTimerState.endAt !== endAtRef.current || remoteTimerState.mode !== modeRef.current)) {
         completionHandledRef.current = false;
       }
+      if (remoteTimerState.mode !== 'focus') followedSinceRef.current = null;
+      else if (remoteTimerState.isActive && remaining > 0) followedSinceRef.current ??= Date.now();
       setMode(remoteTimerState.mode);
       setIsActive(Boolean(remoteTimerState.isActive && remaining > 0));
       endAtRef.current = remoteTimerState.isActive ? remoteTimerState.endAt : null;
@@ -217,7 +239,7 @@ const Timer = ({ settings, updateSettings }) => {
   }, [remoteTimerState, sharedLocked]);
 
   // Helper to handle timer completion
-  const handleTimerComplete = useCallback(() => {
+  const handleTimerComplete = useCallback((endedAt = Date.now()) => {
     const currentSettings = settingsRef.current;
     let alarmFinished = false;
 
@@ -278,8 +300,13 @@ const Timer = ({ settings, updateSettings }) => {
     }
 
     // Emit pomodoro completion event
-    if (modeRef.current === 'focus' && !sharedLockedRef.current) {
-      emitFocusCompletion({ duration: durationMsRef.current / 60_000, sessionId: crypto.randomUUID() });
+    if (modeRef.current === 'focus') {
+      // Guests are credited for the part of the host's session they were present for.
+      const attendedMs = sharedLockedRef.current && followedSinceRef.current
+        ? Math.min(durationMsRef.current, Math.max(60_000, endedAt - followedSinceRef.current))
+        : durationMsRef.current;
+      followedSinceRef.current = null;
+      emitFocusCompletion({ duration: Math.round(attendedMs / 60_000), sessionId: crypto.randomUUID(), endedAt });
     }
 
     // Guests follow host transitions; local controls cancel this delayed action.
@@ -288,38 +315,16 @@ const Timer = ({ settings, updateSettings }) => {
       const currentMode = modeRef.current;
       const latestSettings = settingsRef.current;
       
-      if (currentMode === 'focus') {
-        pomodorosCompletedRef.current += 1;
-        const nextMode = pomodorosCompletedRef.current % 4 === 0 ? 'longBreak' : 'shortBreak';
-        const nextMins = getModeMinutes(nextMode, latestSettings);
-
-        setMode(nextMode);
-        durationMsRef.current = nextMins * 60 * 1000;
-        completionHandledRef.current = false;
-        remainingMsRef.current = nextMins * 60 * 1000;
-        setMinutes(nextMins);
-        setSeconds(0);
-
-        if (latestSettings.autoStartBreaks) {
-          endAtRef.current = Date.now() + remainingMsRef.current;
-          setIsActive(true);
-        }
-      } else {
-        const nextMins = getModeMinutes('focus', latestSettings);
-        setMode('focus');
-        durationMsRef.current = nextMins * 60 * 1000;
-        completionHandledRef.current = false;
-        remainingMsRef.current = nextMins * 60 * 1000;
-        setMinutes(nextMins);
-        setSeconds(0);
-        
-        if (latestSettings.autoStartPomodoros) {
-          endAtRef.current = Date.now() + remainingMsRef.current;
-          setIsActive(true);
-        }
+      const finishedFocus = currentMode === 'focus';
+      if (finishedFocus) pomodorosCompletedRef.current += 1;
+      const nextMode = !finishedFocus ? 'focus' : pomodorosCompletedRef.current % 4 === 0 ? 'longBreak' : 'shortBreak';
+      loadPhase(nextMode, getModeMinutes(nextMode, latestSettings));
+      if (finishedFocus ? latestSettings.autoStartBreaks : latestSettings.autoStartPomodoros) {
+        endAtRef.current = Date.now() + remainingMsRef.current;
+        setIsActive(true);
       }
     }, 1000);
-  }, []);
+  }, [loadPhase]);
 
   useEffect(() => {
     if (!initialSession?.isActive || initialRemainingMs > 0) return;
@@ -327,7 +332,7 @@ const Timer = ({ settings, updateSettings }) => {
     const timeout = setTimeout(() => {
       if (completionHandledRef.current) return;
       completionHandledRef.current = true;
-      handleTimerComplete();
+      handleTimerComplete(initialSession.endAt);
     }, 0);
     return () => clearTimeout(timeout);
   }, [initialSession, initialRemainingMs, handleTimerComplete]);
@@ -380,48 +385,30 @@ const Timer = ({ settings, updateSettings }) => {
       // Timer completed
       if (remaining <= 0 && !completionHandledRef.current) {
         completionHandledRef.current = true;
+        const endedAt = endAtRef.current;
         setIsActive(false);
         endAtRef.current = null;
         setMinutes(0);
         setSeconds(0);
-        handleTimerComplete();
+        handleTimerComplete(endedAt);
       }
     };
 
     // Run immediately, then every 100ms for accuracy
     tick();
-    const interval = setInterval(tick, 100);
-
-    return () => clearInterval(interval);
+    return startBackgroundInterval(tick, 100);
   }, [isActive, handleTimerComplete]);
 
 
 
   const setTimerMode = (newMode) => {
-    clearTimeout(transitionRef.current);
-    completionHandledRef.current = false;
-    setMode(newMode);
-    setIsActive(false);
-    const mins = getModeMinutes(newMode, settings);
-    durationMsRef.current = mins * 60 * 1000;
-    remainingMsRef.current = mins * 60 * 1000;
-    endAtRef.current = null;
-    setMinutes(mins);
-    setSeconds(0);
-    clearTimerSession();
+    loadPhase(newMode, getModeMinutes(newMode, settings));
+    clearTimerSession(undefined, userId);
   };
 
   const applyPreset = (focusDuration, shortBreakDuration, longBreakDuration) => {
-    clearTimeout(transitionRef.current);
-    completionHandledRef.current = false;
     updateSettings(prev => ({ ...prev, focusDuration, shortBreakDuration, longBreakDuration }));
-    setMode('focus');
-    setIsActive(false);
-    durationMsRef.current = focusDuration * 60 * 1000;
-    remainingMsRef.current = focusDuration * 60 * 1000;
-    endAtRef.current = null;
-    setMinutes(focusDuration);
-    setSeconds(0);
+    loadPhase('focus', focusDuration);
   };
 
   const toggleFullscreen = async () => {
