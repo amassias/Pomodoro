@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
+import { useAskDialog } from '../../components/ui/useAskDialog';
 import { restoreTaskById } from '../../lib/tasks.js';
 import { useDialogFocus } from '../../hooks/useDialogFocus.js';
 
@@ -9,6 +10,7 @@ const ArchiveDialog = ({ onClose }) => {
     const { tasks, setTasks, archivedTasks, setArchivedTasks } = useUserData();
     const [selectedArchivedIds, setSelectedArchivedIds] = useState(() => new Set());
     const archiveDialogRef = useRef(null);
+    const { ask, askDialog } = useAskDialog();
 
     useDialogFocus({ open: true, onClose, dialogRef: archiveDialogRef });
 
@@ -19,16 +21,14 @@ const ArchiveDialog = ({ onClose }) => {
         onClose();
     };
 
-    const deleteTask = (id) => {
-        if (!window.confirm('Delete this archived task permanently?')) return;
+    const deleteTask = async (id) => {
+        if (!await ask({ title: 'Delete this archived task permanently?', confirmLabel: 'Delete', danger: true })) return;
         setArchivedTasks(prev => prev.filter(t => t.id !== id));
-        if (selectedArchivedIds.has(id)) {
-            setSelectedArchivedIds(prev => {
-                const next = new Set(prev);
-                next.delete(id);
-                return next;
-            });
-        }
+        setSelectedArchivedIds(prev => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+        });
     };
 
     const toggleArchivedSelection = (id) => {
@@ -68,10 +68,10 @@ const ArchiveDialog = ({ onClose }) => {
         setSelectedArchivedIds(new Set());
     };
 
-    const deleteSelectedArchived = () => {
+    const deleteSelectedArchived = async () => {
         const ids = Array.from(selectedArchivedIds);
         if (ids.length === 0) return;
-        if (!window.confirm(`Delete ${ids.length} archived ${ids.length === 1 ? 'task' : 'tasks'} permanently?`)) return;
+        if (!await ask({ title: `Delete ${ids.length} archived ${ids.length === 1 ? 'task' : 'tasks'} permanently?`, confirmLabel: 'Delete', danger: true })) return;
 
         setArchivedTasks(prev => prev.filter(t => !ids.includes(t.id)));
         setSelectedArchivedIds(new Set());
@@ -166,6 +166,7 @@ const ArchiveDialog = ({ onClose }) => {
                     </ul>
                 )}
             </div>
+            {askDialog}
         </div>,
         document.body
     );

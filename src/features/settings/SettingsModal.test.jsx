@@ -49,3 +49,19 @@ it('provides accessible settings controls', async () => {
   const { container } = render(<SettingsModal settings={baseSettings} updateSettings={() => {}} onClose={() => {}} onRestartTour={() => {}} />);
   expect(await axe(container)).toHaveNoViolations();
 });
+
+afterEach(cleanup);
+
+it('asks for a preset name in the app and keeps Settings open', async () => {
+  const user = userEvent.setup();
+  const updateSettings = vi.fn(), onClose = vi.fn();
+  render(<SettingsModal settings={baseSettings} updateSettings={updateSettings} onClose={onClose} onRestartTour={vi.fn()} />);
+  await user.click(screen.getByRole('button', { name: 'Save current durations' }));
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Save current durations' }));
+  await user.click(screen.getByRole('textbox', { name: 'Preset name' }));
+  await user.keyboard('Study{Enter}');
+  await vi.waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
+  expect(updateSettings.mock.calls[0][0](baseSettings).customPresets[0]).toMatchObject({ name: 'Study', focusDuration: 25 });
+  expect(onClose).not.toHaveBeenCalled();
+});

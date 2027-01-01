@@ -5,8 +5,9 @@ import ReflectionDialog from './ReflectionDialog';
 import AuthMenu from '../auth/AuthMenu';
 import { generateCSV, downloadFile } from '../../lib/export';
 import { getLocalDateKey, parseLocalDateKey } from '../../lib/date';
+import { useAskDialog } from '../../components/ui/useAskDialog';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
-import { getProductivityPatterns, getWeeklyComparison } from '../../lib/insights';
+import { getProductivityPatterns, getWeekDays, getWeeklyComparison } from '../../lib/insights';
 import { computeReportStats } from '../../lib/reportStats';
 import './Report.css';
 import { listenFocusCompletion } from '../../lib/sessionEvents';
@@ -14,8 +15,13 @@ import { createBackup, parseBackup } from '../../lib/backup';
 
 const Report = () => {
   const [showReport, setShowReport] = useState(false);
+  const [selectedDay, setSelectedDay] = useState(null);
   const reportModalRef = useRef(null);
-  const closeReport = useCallback(() => setShowReport(false), []);
+  const { ask, askDialog } = useAskDialog();
+  const closeReport = useCallback(() => {
+    setShowReport(false);
+    setSelectedDay(null);
+  }, []);
   const [reflection, setReflection] = useState(null);
   const closeReflection = useCallback(() => setReflection(null), []);
 
@@ -24,16 +30,12 @@ const Report = () => {
   const { pomodoroHistory, setPomodoroHistory, tasks, setTasks, activeTask, archivedTasks, setArchivedTasks, settings, setSettings, city, setCity, favoriteCities, setFavoriteCities, customLocations, setCustomLocations } = useUserData();
   const importInputRef = useRef(null);
   const handledSessionsRef = useRef(new Set());
-  const [stats, setStats] = useState({
-    totalHours: 0,
-    pomodorosCompleted: 0,
-    currentStreak: 0,
-    weeklyData: [],
-    archivedTasks: []
-  });
+  const stats = computeReportStats(pomodoroHistory, archivedTasks);
   const [timeRange, setTimeRange] = useState('week'); // week, month, year
-  const [selectedDay, setSelectedDay] = useState(null);
   const weeklyComparison = useMemo(() => getWeeklyComparison(pomodoroHistory), [pomodoroHistory]);
+  const weekDays = useMemo(() => getWeekDays(pomodoroHistory), [pomodoroHistory]);
+  const weeklyGoal = settings.weeklyGoal || 600;
+  const dailyShare = weeklyGoal / 7;
   const productivityPatterns = useMemo(() => getProductivityPatterns(pomodoroHistory), [pomodoroHistory]);
   const taskInsights = useMemo(() => {
     const summary = new Map();
@@ -111,24 +113,9 @@ const Report = () => {
     setReflection(completedSession);
   }, [activeTask, savePomodoroData, setTasks]);
 
-  const loadStats = useCallback(() => {
-    setStats(computeReportStats(pomodoroHistory, archivedTasks));
-  }, [archivedTasks, pomodoroHistory]);
-
-  useEffect(() => {
-    loadStats();
-  }, [loadStats]);
-
   useEffect(() => {
     return listenFocusCompletion(handlePomodoroComplete);
   }, [handlePomodoroComplete]);
-
-  useEffect(() => {
-    if (showReport) {
-      loadStats();
-      setSelectedDay(null);
-    }
-  }, [showReport, loadStats]);
 
   useEffect(() => {
     const openReport = () => setShowReport(true);
@@ -136,21 +123,10 @@ const Report = () => {
     return () => window.removeEventListener('open-report', openReport);
   }, []);
 
-  useEffect(() => {
-    const handleEsc = (e) => {
-      if (e.key === 'Escape' && showReport) {
-        setShowReport(false);
-      }
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [showReport]);
-
-
-
-  useEffect(() => {
+  const selectRange = (range) => {
+    setTimeRange(range);
     setSelectedDay(null);
-  }, [timeRange]);
+  };
 
   const getDailyHoursMap = () => {
     const history = pomodoroHistory && typeof pomodoroHistory === 'object' ? pomodoroHistory : {};
@@ -335,6 +311,19 @@ const Report = () => {
                   : `${weeklyComparison.changePercent > 0 ? '↑' : '↓'} ${Math.abs(weeklyComparison.changePercent)}% versus last week`}
               </p>
             </div>
+            <section className="weekly-goal" aria-labelledby="weekly-goal-title">
+              <div><h3 id="weekly-goal-title">Weekly goal</h3><span>{(weeklyComparison.currentMinutes / 60).toFixed(1)}h of {(weeklyGoal / 60).toFixed(1)}h · {Math.round((weeklyComparison.currentMinutes / weeklyGoal) * 100)}%</span></div>
+              <ol>
+                {weekDays.map(day => (
+                  <li key={day.key} className={day.isToday ? 'today' : undefined} aria-label={`${day.name}: ${day.minutes} minutes${day.minutes >= dailyShare ? ', daily share reached' : ''}`}>
+                    <span className="weekly-goal-track" aria-hidden="true"><span className={day.minutes >= dailyShare ? 'reached' : undefined} style={{ height: `${Math.min(100, (day.minutes / dailyShare) * 100)}%` }} /></span>
+                    <span aria-hidden="true">{day.name.slice(0, 3)}</span>
+                    <strong aria-hidden="true">{day.minutes}m</strong>
+                  </li>
+                ))}
+              </ol>
+              <p>A full bar is one seventh of your weekly goal ({Math.round(dailyShare)} minutes).</p>
+            </section>
             <section className="focus-heatmap"><div><h3>Focus consistency</h3><span>Last 28 days</span></div><div className="heatmap-grid">{heatmapDays.map(day => <span key={day.key} className={`heatmap-day level-${day.level}`} title={`${day.key}: ${day.minutes} minutes`} aria-label={`${day.key}: ${day.minutes} minutes`}></span>)}</div></section>
             {productivityPatterns.totalSessions > 0 && <section className="productivity-patterns" aria-label="Productivity patterns">
               <h3>Patterns to use</h3>
@@ -348,19 +337,22 @@ const Report = () => {
             <div className="report-timerange">
               <button
                 className={`range-btn ${timeRange === 'week' ? 'active' : ''}`}
-                onClick={() => setTimeRange('week')}
+                aria-pressed={timeRange === 'week'}
+                onClick={() => selectRange('week')}
               >
                 Week
               </button>
               <button
                 className={`range-btn ${timeRange === 'month' ? 'active' : ''}`}
-                onClick={() => setTimeRange('month')}
+                aria-pressed={timeRange === 'month'}
+                onClick={() => selectRange('month')}
               >
                 Month
               </button>
               <button
                 className={`range-btn ${timeRange === 'year' ? 'active' : ''}`}
-                onClick={() => setTimeRange('year')}
+                aria-pressed={timeRange === 'year'}
+                onClick={() => selectRange('year')}
               >
                 Year
               </button>
@@ -412,10 +404,11 @@ const Report = () => {
               <button className="export-btn" onClick={() => importInputRef.current?.click()}>Import JSON</button>
               <input ref={importInputRef} type="file" accept="application/json,.json" hidden onChange={async (event) => {
                 const file = event.target.files?.[0];
+                event.target.value = '';
                 if (!file) return;
                 try {
                   const backup = parseBackup(await file.text());
-                  if (!window.confirm('Replace current tasks, history and settings with this backup?')) return;
+                  if (!await ask({ title: 'Replace your data with this backup?', message: 'Current tasks, history and settings will be replaced.', confirmLabel: 'Replace', danger: true })) return;
                   if (typeof backup.city === 'string') setCity(backup.city);
                   if (backup.favoriteCities) setFavoriteCities(backup.favoriteCities);
                   if (backup.customLocations) setCustomLocations(backup.customLocations);
@@ -424,17 +417,14 @@ const Report = () => {
                   setPomodoroHistory(backup.pomodoroHistory);
                   setSettings(prev => ({ ...prev, ...backup.settings, spotifyToken: prev.spotifyToken, spotifyRefreshToken: prev.spotifyRefreshToken, spotifyTokenExpiresAt: prev.spotifyTokenExpiresAt }));
                 } catch {
-                  window.alert('This backup file is invalid or unsupported.');
-                } finally {
-                  event.target.value = '';
+                  await ask({ title: 'This backup cannot be imported', message: 'The file is invalid or unsupported.', confirmLabel: 'OK', cancelLabel: null });
                 }
               }} />
-              <button className="reset-btn" onClick={() => {
-                if (confirm('Reset all data?')) {
+              <button className="reset-btn" onClick={async () => {
+                if (await ask({ title: 'Reset all data?', message: 'This deletes your tasks, archive and focus history. Export JSON first to keep a copy.', confirmLabel: 'Reset data', danger: true })) {
                   setPomodoroHistory({});
                   setTasks([]);
                   setArchivedTasks([]);
-                  loadStats();
                 }
               }}>
                 Reset Data
@@ -444,6 +434,7 @@ const Report = () => {
         </div>
       )}
 
+      {askDialog}
       <ReflectionDialog reflection={reflection} onClose={closeReflection} />
     </>
   );

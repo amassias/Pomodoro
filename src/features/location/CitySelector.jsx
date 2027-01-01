@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
+import { useAskDialog } from '../../components/ui/useAskDialog';
+import { moveItem } from '../../lib/moveItem';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 
 // Extract YouTube video ID from various URL formats
@@ -28,6 +30,8 @@ const extractYouTubeId = (input) => {
 const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoading = false, error = null, validationFailed = false }) => {
   const { favoriteCities, toggleFavorite, addCustomLocation, removeCustomLocation, settings, setSettings } = useUserData();
 
+  const { ask, askDialog } = useAskDialog();
+  const collections = Array.isArray(settings.atmosphereCollections) ? settings.atmosphereCollections : [];
   const [showAddModal, setShowAddModal] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationUrl, setNewLocationUrl] = useState('');
@@ -96,16 +100,20 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
     }
   }, []);
 
-  const saveAtmosphere = () => {
-    const name = window.prompt('Atmosphere name');
-    if (!name?.trim()) return;
-    const collection = { id: crypto.randomUUID(), name: name.trim().slice(0, 24), city: currentCity, musicProvider: settings.musicProvider || 'lofi', createdAt: new Date().toISOString() };
-    setSettings({ ...settings, atmosphereCollections: [...(Array.isArray(settings.atmosphereCollections) ? settings.atmosphereCollections : []), collection].slice(-8) });
+  const updateCollections = (change) => setSettings(prev => ({ ...prev, atmosphereCollections: change(Array.isArray(prev.atmosphereCollections) ? prev.atmosphereCollections : []) }));
+
+  const saveAtmosphere = async () => {
+    const name = await ask({ title: 'Save current atmosphere', input: { label: 'Atmosphere name', maxLength: 24 }, confirmLabel: 'Save' });
+    if (!name) return;
+    const collection = { id: crypto.randomUUID(), name, city: currentCity, musicProvider: settings.musicProvider || 'lofi', createdAt: new Date().toISOString() };
+    updateCollections(list => [...list, collection].slice(-8));
   };
+
+  const moveAtmosphere = (id, offset) => updateCollections(list => moveItem(list, id, offset));
 
   const applyAtmosphere = (collection) => {
     if (cities?.[collection.city]) onSelect(collection.city);
-    setSettings({ ...settings, musicProvider: collection.musicProvider || 'lofi' });
+    setSettings(prev => ({ ...prev, musicProvider: collection.musicProvider || 'lofi' }));
     closeExpandedMenu();
   };
 
@@ -159,10 +167,12 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
         <p className="status-msg">Unavailable streams are temporarily hidden. Availability is checked every 5 minutes.</p>
         <div className="atmosphere-collections">
           <button className="save-atmosphere" onClick={saveAtmosphere}>Save current atmosphere</button>
-          {(Array.isArray(settings.atmosphereCollections) ? settings.atmosphereCollections : []).map(collection => (
+          {collections.map((collection, index) => (
             <div key={collection.id}>
+              {collections.length > 1 && <button aria-label={`Move ${collection.name} earlier`} disabled={index === 0} onClick={() => moveAtmosphere(collection.id, -1)}>‹</button>}
               <button onClick={() => applyAtmosphere(collection)}>{collection.name}</button>
-              <button aria-label={`Delete ${collection.name}`} onClick={() => setSettings({ ...settings, atmosphereCollections: settings.atmosphereCollections.filter(item => item.id !== collection.id) })}>×</button>
+              {collections.length > 1 && <button aria-label={`Move ${collection.name} later`} disabled={index === collections.length - 1} onClick={() => moveAtmosphere(collection.id, 1)}>›</button>}
+              <button aria-label={`Delete ${collection.name}`} onClick={() => updateCollections(list => list.filter(item => item.id !== collection.id))}>×</button>
             </div>
           ))}
         </div>
@@ -195,7 +205,7 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
                 <div className="city-btn-inner">
                   <button type="button" className="city-select-button" aria-pressed={currentCity === key} onClick={() => { onSelect(key); closeExpandedMenu(); }}>{city.name}</button>
                   <div className="city-btn-actions">
-                    {isCustom && <button type="button" className="delete-icon" aria-label={`Remove ${city.name}`} onClick={() => { if (confirm(`Remove "${city.name}" from your custom locations?`)) removeCustomLocation(key); }}>🗑️</button>}
+                    {isCustom && <button type="button" className="delete-icon" aria-label={`Remove ${city.name}`} onClick={async () => { if (await ask({ title: `Remove “${city.name}” from your custom locations?`, confirmLabel: 'Remove', danger: true })) removeCustomLocation(key); }}>🗑️</button>}
                     <button type="button" className={`fav-icon ${isFav ? 'liked' : ''}`} aria-label={`${isFav ? 'Remove' : 'Add'} ${city.name} ${isFav ? 'from' : 'to'} favorites`} aria-pressed={isFav} onClick={() => toggleFavorite(key)}>{isFav ? '❤️' : '🤍'}</button>
                   </div>
                 </div>
@@ -250,6 +260,8 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
           </div>
         )}
       </footer>
+
+      {askDialog}
 
       {/* Add Location Modal */}
       {showAddModal && (

@@ -1,11 +1,12 @@
 .reflection-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; background: rgba(0,0,0,0.72); backdrop-filter: blur(10px); }
-.reflection-modal { width: min(100%, 440px); display: grid; gap: 0.8rem; padding: 1.5rem; }
+.reflection-modal { width: min(100%, 440px); padding: 1.5rem; }
+.reflection-modal form { display: grid; gap: 0.8rem; }
 .reflection-modal h2, .reflection-modal p { margin: 0; }
 .reflection-modal p { color: var(--text-secondary); font-size: 0.86rem; }
 .reflection-modal label { display: grid; gap: 0.3rem; color: var(--text-secondary); font-size: 0.78rem; }
 .reflection-modal input, .reflection-modal select, .reflection-modal textarea { width: 100%; color: #fff; background: rgba(255,255,255,0.08); border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.55rem; font: inherit; }
 .reflection-modal textarea { min-height: 5rem; resize: vertical; }
-.reflection-modal > div { display: flex; justify-content: flex-end; gap: 0.6rem; }
+.reflection-modal form > div { display: flex; justify-content: flex-end; gap: 0.6rem; }
 .reflection-modal button { padding: 0.55rem 0.8rem; border-radius: 8px; color: #fff; background: rgba(255,255,255,0.1); }
 .reflection-modal button[type="submit"] { background: var(--accent-color); color: #1a0807; }
 .report-btn {

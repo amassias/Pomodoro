@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useAskDialog } from '../../components/ui/useAskDialog';
 import { useSharedSession } from '../../providers/SharedSessionProvider';
 
 const SharedSessionControl = () => {
   const { isAvailable, error, roomId, isHost, participantCount, connectionStatus, expiresAt, createRoom, leaveRoom, shareUrl, participants, messages, roomLocked, isReady, sendMessage, sendReaction, toggleReady, toggleRoomLock, kickParticipant } = useSharedSession();
+  const { ask, askDialog } = useAskDialog();
   const [copied, setCopied] = useState(false);
   const [chatText, setChatText] = useState('');
   const [isPanelOpen, setIsPanelOpen] = useState(false);
@@ -13,7 +15,7 @@ const SharedSessionControl = () => {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      window.prompt('Copy this focus-room link:', shareUrl);
+      await ask({ title: 'Copy this focus-room link', input: { label: 'Room link', value: shareUrl, readOnly: true }, confirmLabel: 'Done', cancelLabel: null });
     }
   };
 
@@ -41,6 +43,7 @@ const SharedSessionControl = () => {
         <div className="shared-messages" aria-live="polite">{messages.length === 0 ? <p className="shared-empty-history">No messages yet. Messages are stored while the room is active.</p> : messages.map(message => <p key={message.id}><span>{message.senderAvatar} {message.senderName}</span> {message.text}</p>)}</div>
         <form onSubmit={(event) => { event.preventDefault(); sendMessage(chatText); setChatText(''); }}><input value={chatText} onChange={(event) => setChatText(event.target.value)} placeholder="Quiet message" maxLength="280" aria-label="Shared session message" /><button type="submit">Send</button></form>
       </div>}
+      {askDialog}
     </div>
   );
 };

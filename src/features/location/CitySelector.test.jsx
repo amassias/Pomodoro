@@ -5,8 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import CitySelector from './CitySelector';
-const data = vi.hoisted(() => ({ toggleFavorite:vi.fn(), addCustomLocation:vi.fn().mockReturnValue('custom_new') }));
-vi.mock('../../providers/UserDataProvider.jsx',()=>({useUserData:()=>({favoriteCities:[],toggleFavorite:data.toggleFavorite,addCustomLocation:data.addCustomLocation,removeCustomLocation:vi.fn(),settings:{},setSettings:vi.fn()})}));
+const data = vi.hoisted(() => ({ toggleFavorite:vi.fn(), addCustomLocation:vi.fn().mockReturnValue('custom_new'), settings:{} }));
+vi.mock('../../providers/UserDataProvider.jsx',()=>({useUserData:()=>({favoriteCities:[],toggleFavorite:data.toggleFavorite,addCustomLocation:data.addCustomLocation,removeCustomLocation:vi.fn(),settings:data.settings,setSettings:update=>{data.settings=update(data.settings);}})}));
 expect.extend(toHaveNoViolations);
 afterEach(cleanup);
 it('keeps favorites keyboard accessible and validates a custom location', async () => {
@@ -25,4 +25,21 @@ it('keeps favorites keyboard accessible and validates a custom location', async 
   await user.click(within(dialog).getByRole('button',{name:'Add Location'}));
   expect(data.addCustomLocation).toHaveBeenCalledWith('Cafe','abcdefghijk');
   expect(select).toHaveBeenCalledWith('custom_new');
+});
+
+it('names, reorders and removes saved atmospheres', async () => {
+  data.settings = { atmosphereCollections: [{ id: 'a', name: 'Rainy', city: 'tokyo' }] };
+  const user = userEvent.setup();
+  const props = { currentCity: 'tokyo', cities: { tokyo: { name: 'Tokyo', category: 'Urban Night', id: 'abcdefghijk' } }, onSelect: vi.fn() };
+  const view = render(<CitySelector {...props} />);
+  await user.click(screen.getByRole('button', { name: /Studying in Tokyo/ }));
+  await user.click(await screen.findByRole('button', { name: 'Save current atmosphere' }));
+  await user.type(screen.getByRole('textbox', { name: 'Atmosphere name' }), 'Night{Enter}');
+  await vi.waitFor(() => expect(data.settings.atmosphereCollections).toHaveLength(2));
+  view.rerender(<CitySelector {...props} />);
+  await user.click(screen.getByRole('button', { name: 'Move Night earlier' }));
+  expect(data.settings.atmosphereCollections.map(item => item.name)).toEqual(['Night', 'Rainy']);
+  view.rerender(<CitySelector {...props} />);
+  await user.click(screen.getByRole('button', { name: 'Delete Rainy' }));
+  expect(data.settings.atmosphereCollections.map(item => item.name)).toEqual(['Night']);
 });

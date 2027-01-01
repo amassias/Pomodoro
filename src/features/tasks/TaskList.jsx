@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
+import { useAskDialog } from '../../components/ui/useAskDialog';
+import { moveItem } from '../../lib/moveItem.js';
 import { archiveTaskById } from '../../lib/tasks.js';
 import ArchiveDialog from './ArchiveDialog.jsx';
 import './TaskList.css';
@@ -17,6 +19,8 @@ const TaskList = () => {
     const [confirmRemoveId, setConfirmRemoveId] = useState(null);
     const [editingSubtaskId, setEditingSubtaskId] = useState(null);
     const [subtaskEditText, setSubtaskEditText] = useState('');
+    const [reorderNotice, setReorderNotice] = useState('');
+    const { ask, askDialog } = useAskDialog();
     const dragTaskIdRef = useRef(null);
     const latestTasksRef = useRef({ tasks, archivedTasks });
     const completionTimersRef = useRef(new Map());
@@ -89,7 +93,7 @@ const TaskList = () => {
     };
 
     const addSubtask = (taskId, text) => {
-        const value = (text === undefined ? window.prompt('Subtask') : text)?.trim();
+        const value = text.trim();
         if (!value) return;
         setTasks(prev => prev.map(task => task.id === taskId ? {
             ...task,
@@ -141,16 +145,32 @@ const TaskList = () => {
         dragTaskIdRef.current = null;
     };
 
-    const saveRoutine = () => {
-        const name = window.prompt('Routine name');
-        if (!name?.trim() || tasks.length === 0) return;
-        const routine = { id: crypto.randomUUID(), name: name.trim().slice(0, 24), tasks: tasks.map(task => ({ text: task.text, estimatedPomodoros: task.estimatedPomodoros || 1, dueDate: task.dueDate || null, subtasks: task.subtasks || [] })) };
+    const moveTask = (task, offset) => {
+        setTasks(prev => moveItem(prev, task.id, offset));
+        const position = tasks.findIndex(item => item.id === task.id) + offset + 1;
+        setReorderNotice(`${task.text} moved to position ${position} of ${tasks.length}`);
+    };
+
+    const changeEstimate = (id, change) => setTasks(prev => prev.map(item => item.id === id
+        ? { ...item, estimatedPomodoros: Math.min(12, Math.max(1, (item.estimatedPomodoros || 1) + change)) }
+        : item));
+
+    const saveRoutine = async () => {
+        if (tasks.length === 0) return;
+        const name = await ask({ title: 'Save these tasks as a routine', input: { label: 'Routine name', maxLength: 24 }, confirmLabel: 'Save' });
+        if (!name) return;
+        const routine = { id: crypto.randomUUID(), name, tasks: tasks.map(task => ({ text: task.text, estimatedPomodoros: task.estimatedPomodoros || 1, subtasks: task.subtasks || [] })) };
         setSettings(prev => ({ ...prev, routines: [...(Array.isArray(prev.routines) ? prev.routines : []), routine].slice(-8) }));
     };
 
-    const applyRoutine = (routine) => {
-        if (!window.confirm(`Replace current tasks with “${routine.name}”?`)) return;
-        setTasks((routine.tasks || []).map(task => ({ ...task, id: crypto.randomUUID(), completed: false, completedPomodoros: 0, subtasks: (task.subtasks || []).map(subtask => ({ ...subtask, id: crypto.randomUUID(), completed: false }),), createdAt: new Date().toISOString() })));
+    const deleteRoutine = async (routine) => {
+        if (!await ask({ title: `Delete the routine “${routine.name}”?`, confirmLabel: 'Delete', danger: true })) return;
+        setSettings(prev => ({ ...prev, routines: (Array.isArray(prev.routines) ? prev.routines : []).filter(item => item.id !== routine.id) }));
+    };
+
+    const applyRoutine = async (routine) => {
+        if (tasks.length > 0 && !await ask({ title: `Replace current tasks with “${routine.name}”?`, confirmLabel: 'Replace', danger: true })) return;
+        setTasks((routine.tasks || []).map(task => ({ ...task, id: crypto.randomUUID(), completed: false, completedPomodoros: 0, dueDate: null, subtasks: (task.subtasks || []).map(subtask => ({ ...subtask, id: crypto.randomUUID(), completed: false }),), createdAt: new Date().toISOString() })));
         setSettings(prev => ({ ...prev, activeTaskId: null }));
     };
 
@@ -180,6 +200,7 @@ const TaskList = () => {
                     value={newTask}
                     onChange={(e) => setNewTask(e.target.value)}
                     placeholder="Add a task..."
+                    aria-label="New task"
                     className="task-input"
                 />
                 <input type="date" value={newTaskDueDate} onChange={(event) => setNewTaskDueDate(event.target.value)} className="task-date" aria-label="Task due date" />
@@ -189,7 +210,7 @@ const TaskList = () => {
             </form>
             <div className="routine-bar">
                 <button onClick={saveRoutine} disabled={tasks.length === 0}>Save routine</button>
-                {(Array.isArray(settings.routines) ? settings.routines : []).map(routine => <button key={routine.id} onClick={() => applyRoutine(routine)}>{routine.name}</button>)}
+                {(Array.isArray(settings.routines) ? settings.routines : []).map(routine => <span key={routine.id} className="routine-chip"><button onClick={() => applyRoutine(routine)}>{routine.name}</button><button onClick={() => deleteRoutine(routine)} aria-label={`Delete routine ${routine.name}`}>×</button></span>)}
             </div>
             <ul className="task-list">
                 {(!Array.isArray(tasks) || tasks.length === 0) && (
@@ -198,7 +219,7 @@ const TaskList = () => {
                         <span>Add one priority for this session.</span>
                     </li>
                 )}
-                {(Array.isArray(tasks) ? tasks : []).map(task => (
+                {(Array.isArray(tasks) ? tasks : []).map((task, index) => (
                     <li
                         key={task.id}
                         draggable
@@ -223,10 +244,13 @@ const TaskList = () => {
                         <div className="task-item-actions">
                             <div className="task-action-group task-action-group-primary">
                                 <button onClick={() => setSettings({ ...settings, activeTaskId: task.id })} aria-label={`Focus ${task.text}`} aria-pressed={activeTask?.id === task.id}>{activeTask?.id === task.id ? 'Active' : 'Focus'}</button>
-                                <button onClick={() => setTasks(prev => prev.map(item => item.id === task.id ? { ...item, estimatedPomodoros: Math.min(12, (item.estimatedPomodoros || 1) + 1) } : item))} aria-label={`Increase estimate for ${task.text}`} title="Add one session to the estimate">+1 session</button>
+                                <button onClick={() => changeEstimate(task.id, -1)} disabled={(task.estimatedPomodoros || 1) <= 1} aria-label={`Decrease estimate for ${task.text}`} title="Remove one session from the estimate">−1</button>
+                                <button onClick={() => changeEstimate(task.id, 1)} disabled={task.estimatedPomodoros >= 12} aria-label={`Increase estimate for ${task.text}`} title="Add one session to the estimate">+1 session</button>
                                 <button onClick={() => { if (addingSubtaskId === task.id) { cancelSubtask(); } else { setAddingSubtaskId(task.id); setSubtaskDraft(''); } }} aria-label={`Add subtask to ${task.text}`} aria-expanded={addingSubtaskId === task.id} aria-pressed={addingSubtaskId === task.id}>{addingSubtaskId === task.id ? 'Close' : 'Subtask'}</button>
                             </div>
                             <div className="task-action-group task-action-group-secondary">
+                                <button onClick={() => moveTask(task, -1)} disabled={index === 0} aria-label={`Move ${task.text} up`} title="Move up">↑</button>
+                                <button onClick={() => moveTask(task, 1)} disabled={index === tasks.length - 1} aria-label={`Move ${task.text} down`} title="Move down">↓</button>
                                 <button onClick={() => startEditing(task)} aria-label={`Edit ${task.text}`}>Edit</button>
                                 <div className="remove-trigger">
                                   {confirmRemoveId === task.id ? (
@@ -263,6 +287,8 @@ const TaskList = () => {
                 ))}
             </ul>
 
+            <p className="sr-only" role="status">{reorderNotice}</p>
+            {askDialog}
             {showArchive && <ArchiveDialog onClose={closeArchive} />}
             {loading && (
                 <div className="task-sync-status" aria-live="polite">Syncing…</div>
