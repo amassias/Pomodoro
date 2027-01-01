@@ -47,7 +47,7 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
         .welcome-overlay {
           position: fixed;
           inset: 0;
-          background: rgba(0, 0, 0, 0.78);
+          background: rgba(5, 8, 17, 0.58);
           backdrop-filter: blur(16px);
           display: flex;
           align-items: center;
@@ -66,7 +66,20 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
         .welcome-modal {
           max-width: 500px;
           width: 100%;
-          padding: 2.5rem;
+          --inset: 2rem;
+          padding: 0 var(--inset) 1.65rem;
+          margin-block: auto;
+          background: #10131d;
+        }
+        .welcome-modal::before {
+          content: '';
+          display: block;
+          margin: 0 calc(-1 * var(--inset)) 1.5rem;
+          aspect-ratio: 500 / 154;
+          background: url('/dusk.svg') center / cover;
+          border-radius: inherit;
+          border-bottom-left-radius: 0;
+          border-bottom-right-radius: 0;
           text-align: left;
           animation: slideUp 0.4s ease;
         }
@@ -156,9 +169,13 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
           gap: 0.4rem 1.1rem;
         }
 
+        @media (max-height: 700px) {
+          .welcome-modal::before { max-height: 14vh; margin-bottom: 1rem; }
+          .welcome-hint { display: none; }
+        }
         @media (max-width: 480px) {
           .welcome-modal {
-            padding: 1.5rem;
+            --inset: 1.35rem;
           }
 
           .welcome-hint { display: none; }

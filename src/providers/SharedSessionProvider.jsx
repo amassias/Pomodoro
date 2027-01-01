@@ -148,6 +148,7 @@ export const SharedSessionProvider = ({ children }) => {
   );
   const createRoom = useCallback(async () => {
     if (!supabase) return;
+    setError("");
     setConnectionStatus("connecting");
     const next = {
       id: crypto.randomUUID().replaceAll("-", "").slice(0, 8),
@@ -161,8 +162,8 @@ export const SharedSessionProvider = ({ children }) => {
       url.searchParams.set("room", next.id);
       url.searchParams.set("roomKey", next.key);
       history.replaceState({}, "", url);
-    } catch (failure) {
-      setError(failure.message);
+    } catch {
+      setError("Couldn’t create a shared session. Try again in a moment.");
       setConnectionStatus("error");
     }
   }, [call, update]);

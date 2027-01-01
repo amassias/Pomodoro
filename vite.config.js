@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
+            tasks: ["./src/features/tasks/TaskList.css"],
             react: ["react", "react-dom"],
             supabase: ["@supabase/supabase-js"],
           },

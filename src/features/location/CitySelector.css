@@ -1,0 +1,145 @@
+body:has(.scene-shade) { overflow: hidden; }
+.scene-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  background: #030610a6;
+  backdrop-filter: blur(9px);
+}
+.scene-picker {
+  width: min(940px, 94vw);
+  height: min(745px, 90dvh);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(14px, 2vw, 26px);
+  border: 1px solid #ffffff24;
+  border-radius: 24px;
+  background: #151822;
+  box-shadow: 0 30px 90px #0007;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.scene-picker header, .category-tabs { display: flex; align-items: center; gap: .75rem; }
+.scene-picker h2 { font-size: 1.65rem; letter-spacing: -.035em; margin: 0 auto 0 0; }
+.scene-picker input {
+  width: min(42%, 290px);
+  color: white;
+  font: inherit;
+  font-size: .95rem;
+  padding: 0 14px;
+  height: 40px;
+  border-radius: 12px;
+  background: #ffffff09;
+  border: 1px solid #ffffff20;
+  color-scheme: dark;
+}
+.scene-picker input:focus { outline: none; box-shadow: none; border-color: #ff918a; }
+.scene-picker header button, .city-btn-actions button {
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #ffffff0f;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+}
+.scene-picker header button:hover { background: #ffffff20; }
+.scene-picker .expanded-content { display: flex; flex-direction: column; flex: 1; min-height: 260px; }
+.category-tabs { overflow-x: auto; flex: none; margin: 1rem 0; gap: 6px; }
+.cat-btn {
+  background: transparent;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: .94rem;
+  padding: .6rem .9rem;
+  border-radius: 10px;
+}
+.cat-btn:hover { background: #ffffff09; color: white; }
+.cat-btn.active { color: #ff9a94; background: var(--accent-soft); }
+.city-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: start;
+  flex: 1;
+  overflow-y: auto;
+  gap: 12px;
+  padding: 4px;
+  margin: -4px;
+  overscroll-behavior: contain;
+}
+.city-grid .status-msg { grid-column: 1 / -1; }
+.city-btn-inner { position: relative; }
+.city-select-button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.62;
+  min-height: 110px;
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  color: white;
+  background: linear-gradient(145deg, #474157, #1d2434);
+  text-align: left;
+}
+.city-select-button img, .city-select-button::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.city-select-button::after {
+  content: '';
+  border-radius: inherit;
+  background: linear-gradient(transparent 24%, #04061042 48%, #040610f5);
+  box-shadow: inset 0 0 0 1px #ffffff20;
+}
+.city-select-button[aria-pressed=true]::after { box-shadow: inset 0 0 0 2px var(--accent-color); }
+.city-select-button span {
+  position: absolute;
+  z-index: 1;
+  bottom: 12px;
+  left: 13px;
+  right: 10px;
+  font-size: .95rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 5px #000;
+}
+.city-select-button i {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 10px;
+  padding: 5px;
+  display: grid;
+  border-radius: 50%;
+  color: #260c0b;
+  background: var(--accent-color);
+}
+.city-btn-actions { position: absolute; top: 7px; right: 7px; }
+.city-btn-actions button { background: #070a13a6; backdrop-filter: blur(8px); }
+.city-btn-actions button:hover, .city-btn-actions .liked { color: #ff8179; background: #0b0d17; }
+.scene-picker .scene-controls { align-items: center; flex-shrink: 0; }
+.scene-picker .atmosphere-collections { display: contents; }
+.scene-picker .atmosphere-collections > div { order: 1; }
+.scene-picker .scene-controls .save-atmosphere { margin-left: auto; border: 0; }
+.scene-picker .add-location-small-btn { background: #ffffff10; color: white; }
+.scene-picker .scene-controls button { border-radius: 10px; font-size: .88rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .city-select-button img { transition: transform 230ms ease-out; }
+  .city-select-button:hover img { transform: scale(1.05); }
+}
+@media (max-width: 860px) {
+  .city-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .scene-picker .scene-controls button { padding-inline: .55rem; }
+}
+@media (max-width: 660px) {
+  .city-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .scene-picker header { flex-wrap: wrap; }
+  .scene-picker input { order: 1; width: 100%; font-size: 1rem; }
+  .scene-picker .scene-controls > button, .scene-picker .save-atmosphere { flex: 1 1 45%; justify-content: center; }
+  .city-select-button span { font-size: .84rem; }
+}

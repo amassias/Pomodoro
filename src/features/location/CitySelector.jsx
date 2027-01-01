@@ -1,5 +1,7 @@
+import { createPortal } from 'react-dom';
+import './CitySelector.css';
 import Icon from '../../components/ui/Icon';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
 import { useAskDialog } from '../../components/ui/useAskDialog';
 import { moveItem } from '../../lib/moveItem';
@@ -59,8 +61,9 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
   );
 
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isMenuRendered, setIsMenuRendered] = useState(false);
-  const expansionTimerRef = useRef(null);
+  const [query, setQuery] = useState('');
+  const search = query.trim().toLowerCase();
+  const pickerRef = useRef(null);
   const effectiveActiveCategory = categories.includes(activeCategory)
     ? activeCategory
     : (categories[0] || '');
@@ -68,38 +71,10 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
   const currentCityName = currentCityLabel || cities?.[currentCity]?.name || 'Select Location';
 
   const closeExpandedMenu = useCallback(() => {
-    if (expansionTimerRef.current) {
-      window.clearTimeout(expansionTimerRef.current);
-    }
     setIsExpanded(false);
-    expansionTimerRef.current = window.setTimeout(() => {
-      setIsMenuRendered(false);
-      expansionTimerRef.current = null;
-    }, 280);
+    setQuery('');
   }, []);
-
-  const toggleExpandedMenu = useCallback(() => {
-    if (expansionTimerRef.current) {
-      window.clearTimeout(expansionTimerRef.current);
-      expansionTimerRef.current = null;
-    }
-
-    if (isExpanded) {
-      closeExpandedMenu();
-      return;
-    }
-
-    setIsMenuRendered(true);
-    const reveal = () => setIsExpanded(true);
-    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(reveal);
-    else window.setTimeout(reveal, 0);
-  }, [closeExpandedMenu, isExpanded]);
-
-  useEffect(() => () => {
-    if (expansionTimerRef.current) {
-      window.clearTimeout(expansionTimerRef.current);
-    }
-  }, []);
+  useDialogFocus({ open: isExpanded, onClose: closeExpandedMenu, dialogRef: pickerRef });
 
   const updateCollections = (change) => setSettings(prev => ({ ...prev, atmosphereCollections: change(Array.isArray(prev.atmosphereCollections) ? prev.atmosphereCollections : []) }));
 
@@ -139,6 +114,7 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
     setShowAddModal(false);
     setActiveCategory('Custom');
     onSelect(key);
+    closeExpandedMenu();
   };
 
   const renderExpandedContent = () => {
@@ -150,18 +126,12 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
     if (!cities || Object.keys(cities).length === 0) return <div className="status-msg">No locations available</div>;
 
     const visibleCitiesEntry = Object.entries(cities).filter(([key, city]) => {
+      if (search) return (city.name + ' ' + city.category).toLowerCase().includes(search);
       if (effectiveActiveCategory === 'Favorites') {
         return favoriteCities.includes(key);
       }
       return city.category === effectiveActiveCategory;
     });
-
-    if (visibleCitiesEntry.length === 0 && effectiveActiveCategory === 'Favorites') {
-      // This can happen if user un-favorites the last item in the list
-      return <div className="status-msg">No favorites yet</div>;
-    }
-
-    const isCustomCategory = effectiveActiveCategory === 'Custom';
 
     return (
       <div className="expanded-content">
@@ -174,10 +144,11 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
           {categories.map(cat => (
             <button
               key={cat}
-              className={`cat-btn ${effectiveActiveCategory === cat ? 'active' : ''}`}
-              aria-pressed={effectiveActiveCategory === cat}
+              className={`cat-btn ${!search && effectiveActiveCategory === cat ? 'active' : ''}`}
+              aria-pressed={!search && effectiveActiveCategory === cat}
               onClick={(e) => {
                 e.stopPropagation();
+                setQuery('');
                 setActiveCategory(cat);
               }}
             >
@@ -186,14 +157,22 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
           ))}
         </div>
 
-        <div className="city-grid">
+        <div className="city-grid" key={search || effectiveActiveCategory}>
+          {!visibleCitiesEntry.length && <p className="status-msg" role="status">No matching scenes. Try another location or category.</p>}
           {visibleCitiesEntry.map(([key, city]) => {
             const isFav = favoriteCities.includes(key);
             const isCustom = key.startsWith('custom_');
             return (
               <div key={key} className={`city-btn ${currentCity === key ? 'active' : ''}`}>
                 <div className="city-btn-inner">
-                  <button type="button" className="city-select-button" aria-pressed={currentCity === key} onClick={() => { onSelect(key); closeExpandedMenu(); }}>{city.name}</button>
+                  <button type="button" className="city-select-button" aria-pressed={currentCity === key} onClick={() => { onSelect(key); closeExpandedMenu(); }}>
+                    <img alt="" loading="lazy" referrerPolicy="no-referrer"
+                      src={`https://i.ytimg.com/vi/${city.id}/mqdefault.jpg`}
+                      onError={event => { event.currentTarget.hidden = true; }}
+                      onLoad={event => { event.currentTarget.hidden = event.currentTarget.naturalWidth < 150; }} />
+                    <span>{city.name}</span>
+                    {currentCity === key && <i aria-hidden="true"><Icon name="check" size={15} /></i>}
+                  </button>
                   <div className="city-btn-actions">
                     {isCustom && <button type="button" className="delete-icon" aria-label={`Remove ${city.name}`} onClick={async () => { if (await ask({ title: `Remove “${city.name}” from your custom locations?`, confirmLabel: 'Remove', danger: true })) removeCustomLocation(key); }}><Icon name="trash" size={16} /></button>}
                     <button type="button" className={`fav-icon ${isFav ? 'liked' : ''}`} aria-label={`${isFav ? 'Remove' : 'Add'} ${city.name} ${isFav ? 'from' : 'to'} favorites`} aria-pressed={isFav} onClick={() => toggleFavorite(key)}><Icon name="heart" size={17} filled={isFav} /></button>
@@ -203,29 +182,14 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
             )
           })}
           
-          {/* Add Location Button - show in Custom category or when it's empty */}
-          {(isCustomCategory || visibleCitiesEntry.length === 0) && (
-            <button
-              className="city-btn add-location-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowAddModal(true);
-              }}
-            >
-              <div className="city-btn-inner">
-                <Icon name="plus" size={16} /><span>Add a location</span>
-              </div>
-            </button>
-          )}
         </div>
 
         <div className="scene-controls">
           <button type="button" aria-pressed={videoOn} onClick={onToggleVideo}><Icon name={videoOn ? 'video' : 'video-off'} size={16} /> Live video</button>
           <button type="button" aria-pressed={soundOn} disabled={!videoOn} onClick={onToggleSound}><Icon name={soundOn ? 'sound' : 'sound-off'} size={16} /> Scene sound</button>
-        </div>
-        <div className="location-footer">
+
           <div className="atmosphere-collections">
-            <button className="save-atmosphere" onClick={saveAtmosphere}>Save current atmosphere</button>
+            <button className="save-atmosphere" aria-label="Save current atmosphere" onClick={saveAtmosphere}>Save atmosphere</button>
             {collections.map((collection, index) => (
               <div key={collection.id}>
                 {collections.length > 1 && <button aria-label={`Move ${collection.name} earlier`} disabled={index === 0} onClick={() => moveAtmosphere(collection.id, -1)}><Icon name="chevron-left" size={16} /></button>}
@@ -235,35 +199,41 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
               </div>
             ))}
           </div>
-          {!isCustomCategory && visibleCitiesEntry.length > 0 && (
-            <button type="button" className="add-location-small-btn" onClick={(event) => { event.stopPropagation(); setShowAddModal(true); }}>
-              <Icon name="plus" size={16} /> Add your own YouTube stream
+
+            <button type="button" className="add-location-small-btn" aria-label="Add your own YouTube stream" onClick={(event) => { event.stopPropagation(); setShowAddModal(true); }}>
+              <Icon name="plus" size={16} /> Add stream
             </button>
-          )}
         </div>
-        <p className="location-hint">Streams that go offline are hidden and checked again every 5 minutes.</p>
       </div>
     );
   };
 
   return (
     <>
-      <footer className={`bottom-bar glass-panel location-menu-compact location-menu-low location-menu-curtain ${isExpanded || isMenuRendered ? 'expanded' : ''}`}>
-        <button type="button" className="footer-header" aria-expanded={isExpanded} aria-controls={isMenuRendered ? 'location-options' : undefined} onClick={toggleExpandedMenu}>
+      <footer className="bottom-bar glass-panel location-menu-compact location-menu-low">
+        <button type="button" className="footer-header" aria-haspopup="dialog" aria-expanded={isExpanded} onClick={() => setIsExpanded(true)}>
           <p className="location-text">{isLoading ? 'Loading locations…' : currentCity && currentCityName ? `Studying ${cities?.[currentCity]?.category === 'Focus' ? 'with' : 'in'} ${currentCityName}` : error ? 'Unable to load locations' : 'No available locations'}</p>
           <span className="chevron"><Icon name="chevron-up" /></span>
         </button>
-        {isMenuRendered && (
-          <div className={`expanded-panel ${isExpanded ? 'is-open' : ''}`} id="location-options" aria-hidden={!isExpanded} inert={!isExpanded}>
-            <div className="expanded-panel-inner">{renderExpandedContent()}</div>
-          </div>
-        )}
       </footer>
+      {isExpanded && createPortal(
+        <div className="scene-shade" onClick={event => { if (event.target === event.currentTarget) closeExpandedMenu(); }}>
+          <section className="scene-picker" role="dialog" aria-modal="true" aria-labelledby="scene-title" ref={pickerRef}>
+            <header>
+              <h2 id="scene-title">Atmospheres</h2>
+              <input type="search" aria-label="Search all scenes" placeholder="Search all scenes…" value={query}
+                onChange={event => setQuery(event.target.value)} />
+              <button aria-label="Close atmospheres" onClick={closeExpandedMenu}><Icon name="close" /></button>
+            </header>
+            {renderExpandedContent()}
+          </section>
+        </div>, document.body
+      )}
 
       {askDialog}
 
       {/* Add Location Modal */}
-      {showAddModal && (
+      {showAddModal && createPortal(
         <div className="add-modal-overlay" onClick={closeAddDialog}>
           <div ref={addDialogRef} className="add-modal glass-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="add-location-title">
             <div className="add-modal-header">
@@ -306,7 +276,7 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
               </button>
             </div>
           </div>
-        </div>
+        </div>, document.body
       )}
 
       <style>{`
@@ -316,14 +286,12 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
         .scene-controls button:hover:not(:disabled) { background: rgba(255,255,255,0.08); color: #fff; }
         .scene-controls button[aria-pressed="true"] { border-color: rgba(255,113,107,0.55); background: var(--accent-soft); color: #fff; }
         .scene-controls button:disabled { opacity: 0.5; cursor: not-allowed; }
-        .location-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 1rem; }
         .atmosphere-collections { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
         .atmosphere-collections > div { display: flex; border: 1px solid var(--glass-border); border-radius: 999px; }
         .atmosphere-collections button { display: grid; place-items: center; min-width: 32px; min-height: 36px; padding: 0 0.6rem; border-radius: 999px; background: transparent; color: var(--text-secondary); font-size: 0.8rem; }
         .atmosphere-collections button:hover:not(:disabled) { background: rgba(255,255,255,0.08); color: #fff; }
         .atmosphere-collections .save-atmosphere, .add-location-small-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0 0.9rem; border: 1px dashed rgba(255,255,255,0.28); border-radius: 999px; background: transparent; color: var(--text-secondary); font-size: 0.8rem; }
         .add-location-small-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
-        .location-hint { margin-top: 0.9rem; color: var(--text-secondary); font-size: 0.78rem; }
         .bottom-bar {
           position: fixed;
           bottom: 1rem;
@@ -338,55 +306,7 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
 
-        .bottom-bar.location-menu-low,
-        .bottom-bar.location-menu-low.expanded {
-          bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
-        }
-
-        .bottom-bar.location-menu-low.expanded {
-          max-height: min(62vh, calc(100vh - 3.5rem));
-        }
-
-        .bottom-bar.location-menu-curtain {
-          transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1), max-height 220ms cubic-bezier(0.16, 1, 0.3, 1), border-radius 180ms ease-out, box-shadow 180ms ease-out;
-        }
-
-        .bottom-bar.location-menu-curtain .expanded-panel {
-          clip-path: inset(100% 0 0 0 round 0 0 18px 18px);
-          transition: grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1), clip-path 220ms ease-out, opacity 180ms ease-out, border-color 180ms ease-out;
-        }
-
-        .bottom-bar.location-menu-curtain .expanded-panel.is-open {
-          clip-path: inset(0 0 0 0 round 0 0 18px 18px);
-          transition: grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1), clip-path 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out, border-color 180ms ease-out;
-        }
-
-        .bottom-bar.expanded {
-          bottom: calc(1rem + 5.5rem);
-          max-height: 70vh;
-          overflow-y: auto;
-          width: 90%;
-          max-width: 900px;
-          border-radius: 20px;
-          box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        }
-
-        .bottom-bar.location-menu-compact {
-          min-width: 180px;
-          max-width: min(840px, 86vw);
-        }
-
-        .bottom-bar.location-menu-compact.expanded {
-          width: min(840px, 86vw);
-          max-width: min(840px, 86vw);
-          max-height: 62vh;
-          border-radius: 18px;
-        }
-
-        .bottom-bar.location-menu-compact.expanded .footer-header { padding: 0.6rem 1rem; }
-        .bottom-bar.location-menu-compact.expanded .footer-header { border-radius: 18px 18px 0 0; }
-        .bottom-bar.location-menu-compact .expanded-panel-inner { padding: 1rem 1.25rem 1.25rem; }
-        .bottom-bar.location-menu-compact .status-msg { padding: 0.7rem; }
+        .bottom-bar.location-menu-low { bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); min-width: 180px; max-width: min(840px, 86vw); }
         .footer-header {
           display: flex;
           align-items: center;
@@ -400,11 +320,6 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
         }
 
         .footer-header:active { transform: scale(0.985); }
-
-        .bottom-bar.expanded .footer-header {
-          padding: 0.8rem 2rem;
-          border-radius: 20px 20px 0 0;
-        }
 
         .footer-header:hover {
           background: rgba(255, 255, 255, 0.05);
@@ -428,61 +343,6 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
           .footer-header .chevron {
             transition-duration: 1ms;
           }
-        }
-
-        .expanded-panel {
-          display: grid;
-          grid-template-rows: 0fr;
-          opacity: 0;
-          overflow: hidden;
-          pointer-events: none;
-          padding: 0;
-          border-top: 0 solid transparent;
-          transition: grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out, border-color 180ms ease-out;
-        }
-
-        .expanded-panel.is-open {
-          grid-template-rows: 1fr;
-          opacity: 1;
-          pointer-events: auto;
-          border-top-width: 1px;
-          border-top-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .expanded-panel-inner {
-          min-height: 0;
-          overflow: hidden;
-          padding: 1rem 2rem 2rem;
-        }
-
-        .expanded-content {
-          width: 100%;
-        }
-
-        .category-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.9rem; }
-        .cat-btn { min-height: 36px; padding: 0 0.9rem; border-radius: 999px; background: transparent; color: var(--text-secondary); font-size: 0.85rem; font-weight: 500; }
-        .cat-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
-        .cat-btn.active { background: #fff; color: #000; font-weight: 600; }
-        .city-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 0.4rem; }
-        .city-btn { min-width: 0; padding: 0.35rem 0.4rem 0.35rem 0.85rem; border: 1px solid transparent; border-radius: 10px; background: rgba(255,255,255,0.05); color: var(--text-secondary); font-size: 0.88rem; transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
-        .city-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
-        .city-btn.active {
-          border-color: var(--accent-color);
-          background: var(--accent-soft);
-          color: white;
-        }
-
-        .city-select-button { flex: 1; min-width: 0; text-align: left; color: inherit; background: transparent; padding: 0; font-size: inherit; min-height: 36px; }
-        .city-btn-actions button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: transparent; color: rgba(255,255,255,0.5); }
-        .city-btn-actions button:hover { background: rgba(255,255,255,0.1); color: #fff; }
-        .city-btn-actions .fav-icon.liked { color: var(--accent-color); }
-
-        .city-btn-inner {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.5rem;
-            width: 100%;
         }
 
         .status-msg {
@@ -510,37 +370,8 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
             border-radius: 24px 24px 0 0;
           }
 
-          .bottom-bar.expanded {
-            width: 100%;
-            bottom: 0;
-            height: 80vh; /* More height on mobile */
-            max-height: 80vh;
-            border-radius: 24px 24px 0 0;
-          }
-
-          .bottom-bar.location-menu-compact,
-          .bottom-bar.location-menu-compact.expanded {
-            width: 100%;
-            max-width: 100%;
-          }
-
-          .bottom-bar.location-menu-compact.expanded {
-            height: 80vh;
-            max-height: 80vh;
-            border-radius: 24px 24px 0 0;
-          }
-
-          .bottom-bar.location-menu-compact.expanded .footer-header {
-            border-radius: 24px 24px 0 0;
-          }
-
-          .expanded-panel-inner { padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
-
-          .footer-header {
-            padding: 1rem 1.5rem;
-          }
-
-          .city-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+          .bottom-bar.location-menu-compact { width: 100%; max-width: 100%; }
+          .footer-header { padding: 1rem 1.5rem; }
         }
 
         /* Add Location Modal Styles */
@@ -631,8 +462,6 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
           background: #ff837d;
         }
 
-        .add-location-btn { border: 1px dashed rgba(255,255,255,0.28); background: transparent; }
-        .add-location-btn .city-btn-inner { justify-content: flex-start; min-height: 36px; }
 
         .city-btn-actions {
           display: flex;

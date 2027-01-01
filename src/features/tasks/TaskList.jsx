@@ -16,6 +16,12 @@ const formatDueDate = (value) => {
 
 const TaskList = () => {
     const { loading, tasks, setTasks, archivedTasks, setArchivedTasks, activeTask, settings, setSettings } = useUserData();
+    const actionRef = useRef(null);
+    const [expandedId, setExpandedId] = useState(null);
+    useEffect(() => {
+        actionRef.current?.closest('.task-item')?.scrollIntoView?.({ block: 'nearest' });
+    }, [expandedId]);
+
     const [newTask, setNewTask] = useState('');
     const [newTaskDueDate, setNewTaskDueDate] = useState('');
     const [showArchive, setShowArchive] = useState(false);
@@ -186,7 +192,8 @@ const TaskList = () => {
     return (
         <div id="focus-tasks" className="task-list-container glass-panel">
             <div className="task-header">
-                <h2>Tasks</h2>
+                <h2>Tasks <small>{tasks.length}</small></h2>
+                {tasks.length > 0 && <button className="save-routine" onClick={saveRoutine}>Save routine</button>}
                 {archivedTasks.length > 0 && (
                     <button
                         className="archive-btn"
@@ -208,19 +215,21 @@ const TaskList = () => {
                     aria-label="New task"
                     className="task-input"
                 />
-                <input type="date" value={newTaskDueDate} onChange={(event) => setNewTaskDueDate(event.target.value)} className="task-date" aria-label="Task due date" />
+                <label className={newTaskDueDate ? 'due-picker has-date' : 'due-picker'} title="Task due date">
+                    <Icon name="calendar" size={18} />
+                    <input type="date" value={newTaskDueDate} onChange={(event) => setNewTaskDueDate(event.target.value)} className="task-date" aria-label="Task due date" />
+                </label>
                 <button type="submit" className="add-btn" aria-label="Add task">
                     <Icon name="plus" />
                 </button>
             </form>
             <div className="routine-bar">
-                <button onClick={saveRoutine} disabled={tasks.length === 0}>Save routine</button>
                 {(Array.isArray(settings.routines) ? settings.routines : []).map(routine => <span key={routine.id} className="routine-chip"><button onClick={() => applyRoutine(routine)}>{routine.name}</button><button onClick={() => deleteRoutine(routine)} aria-label={`Delete routine ${routine.name}`}><Icon name="close" size={14} /></button></span>)}
             </div>
             <ul className="task-list">
                 {(!Array.isArray(tasks) || tasks.length === 0) && (
                     <li className="task-empty">
-                        <strong>Clear mind, clear list.</strong>
+                        <strong>What’s your focus?</strong>
                         <span>Add one priority for this session.</span>
                     </li>
                 )}
@@ -238,20 +247,36 @@ const TaskList = () => {
                         </button>
                         {editingTaskId === task.id ? (
                             <form className="task-edit-form" onSubmit={saveEditing}>
-                                <input autoFocus value={editingText} onChange={(event) => setEditingText(event.target.value)} aria-label="Edit task" />
+                                <input autoFocus onKeyDown={event => { if (event.key === 'Escape') setEditingTaskId(null); }} value={editingText} onChange={(event) => setEditingText(event.target.value)} aria-label="Edit task" />
                                 <button type="submit">Save</button>
                             </form>
                         ) : (
-                            <div className="task-content"><span className="task-text">{task.text}</span>{task.dueDate && <small>Due {formatDueDate(task.dueDate)}</small>}</div>
+                            <button className="task-content" onClick={() => setSettings({ ...settings, activeTaskId: task.id })}
+                              title="Focus on this task" aria-label={`Focus ${task.text}`} aria-pressed={activeTask?.id === task.id}><span className="task-text">{task.text}</span>{task.dueDate && <small>Due {formatDueDate(task.dueDate)}</small>}</button>
                         )}
                         <div className="pomodoro-estimate" title="Focus sessions done / estimated" aria-label={`${task.completedPomodoros || 0} of ${task.estimatedPomodoros || 1} focus sessions`}>{task.completedPomodoros || 0}/{task.estimatedPomodoros || 1}</div>
 
-                        <div className="task-item-actions">
+                        {editingTaskId !== task.id && (
+                          <button className="task-more" aria-label={`Options for ${task.text}`}
+                            aria-expanded={expandedId === task.id} onClick={() => {
+                              setConfirmRemoveId(null);
+                              setExpandedId(expandedId === task.id ? null : task.id);
+                            }}>•••</button>
+                        )}
+                        {expandedId === task.id && (
+                          <div ref={actionRef} className="task-item-actions" onKeyDown={event => {
+                            if (event.key === 'Escape') {
+                              event.currentTarget.closest('.task-item').querySelector('.task-more').focus();
+                              setExpandedId(null);
+                              setConfirmRemoveId(null);
+                            }
+                          }}>
                             <div className="task-action-group task-action-group-primary">
-                                <button onClick={() => setSettings({ ...settings, activeTaskId: task.id })} aria-label={`Focus ${task.text}`} aria-pressed={activeTask?.id === task.id}>{activeTask?.id === task.id ? 'Active' : 'Focus'}</button>
-                                <button onClick={() => changeEstimate(task.id, -1)} disabled={(task.estimatedPomodoros || 1) <= 1} aria-label={`Decrease estimate for ${task.text}`} title="Remove one session from the estimate">−1</button>
-                                <button onClick={() => changeEstimate(task.id, 1)} disabled={task.estimatedPomodoros >= 12} aria-label={`Increase estimate for ${task.text}`} title="Add one session to the estimate">+1 session</button>
-                                <button onClick={() => { if (addingSubtaskId === task.id) { cancelSubtask(); } else { setAddingSubtaskId(task.id); setSubtaskDraft(''); } }} aria-label={`Add subtask to ${task.text}`} aria-expanded={addingSubtaskId === task.id} aria-pressed={addingSubtaskId === task.id}>{addingSubtaskId === task.id ? 'Close' : 'Subtask'}</button>
+                                <span>Sessions</span>
+                                <button onClick={() => changeEstimate(task.id, -1)} disabled={(task.estimatedPomodoros || 1) <= 1} aria-label={`Decrease estimate for ${task.text}`} title="Remove one session from the estimate">−</button>
+                                <strong>{task.estimatedPomodoros || 1}</strong>
+                                <button onClick={() => changeEstimate(task.id, 1)} disabled={task.estimatedPomodoros >= 12} aria-label={`Increase estimate for ${task.text}`} title="Add one session to the estimate">+</button>
+                                <button onClick={() => { if (addingSubtaskId === task.id) { cancelSubtask(); } else { setAddingSubtaskId(task.id); setSubtaskDraft(''); } }} aria-label={`Add subtask to ${task.text}`} aria-expanded={addingSubtaskId === task.id} aria-pressed={addingSubtaskId === task.id}>{addingSubtaskId === task.id ? 'Close' : '+ Subtask'}</button>
                             </div>
                             <div className="task-action-group task-action-group-secondary">
                                 <button onClick={() => moveTask(task, -1)} disabled={index === 0} aria-label={`Move ${task.text} up`} title="Move up"><Icon name="chevron-up" size={16} /></button>
@@ -269,7 +294,8 @@ const TaskList = () => {
                                   )}
                                 </div>
                             </div>
-                        </div>
+                          </div>
+                        )}
 
                         {addingSubtaskId === task.id && (
                           <form className="subtask-composer" onSubmit={(e) => { e.preventDefault(); submitSubtask(task.id); }}>

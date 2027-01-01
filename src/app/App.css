@@ -143,32 +143,18 @@
   font-size: 0.9rem;
 }
 .mobile-nav { display: none; }
-/* The Settings / Insights / Feedback / Sign in rail is position: fixed on the
-   right edge. Keep the header widgets clear of it until the viewport is wide
-   enough for the centred 1180px header to sit inside the rail. */
 /* Dark glass, so the labels stay readable over bright video. */
 .settings-btn, .report-btn, .recommend-btn, .auth-btn { border: 1px solid var(--glass-border); background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--text-primary); }
 .settings-btn:hover, .report-btn:hover, .recommend-btn:hover, .auth-btn:hover { border-color: rgba(255,255,255,0.26); background: rgba(38,42,47,0.86); }
 /* Uniform, left-aligned action rail */
-@media (min-width: 769px) {
+@media (min-width: 769px) and (max-width: 980px) {
   .app-container .settings-btn,
   .app-container .report-btn,
   .app-container .recommend-btn,
   .app-container .auth-btn { width: 7.5rem; justify-content: flex-start; }
 }
 
-@media (min-width: 769px) and (max-width: 1460px) {
-  .focus-header { padding-right: 130px; }
-}
-@media (min-width: 1240px) {
-  .main-grid { width: min(100%, 920px); }
-}
-/* The open atmosphere panel sits above the audio player, never over it. */
-@media (min-width: 981px) and (max-width: 1560px) {
-  .app-container .bottom-bar.location-menu-low.expanded { bottom: calc(80px + 1.5rem); max-height: calc(100vh - 80px - 8rem); }
-}
 @media (min-width: 981px) and (max-width: 1130px) {
-  .main-content { padding-right: 130px; }
   .app-container .lofi-player { width: 310px; }
 }
 
@@ -198,9 +184,6 @@
   .app-container .focus-header { padding-right: 0; flex-wrap: wrap; gap: 0.65rem; }
   .brand-block { min-height: 42px; }
   .sync-indicator { margin-right: 3.5rem; }
-  /* The sheet scrolls behind the navigation bar, so its end needs room. */
-  .app-container .bottom-bar.expanded { padding-inline: 0.25rem; }
-  .app-container .bottom-bar.expanded .expanded-panel-inner { padding: 1rem 0.75rem calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
   .app-container .top-widget-area { width: 100%; justify-content: space-between; background: rgba(9,11,14,0.9); border-radius: 12px; padding: 0.5rem; }
   .app-container .progress-copy { display: flex; }
   /* Leave room for the fixed navigation bar below the last element. */
@@ -213,9 +196,94 @@
   .mobile-nav { position: fixed; left: calc(env(safe-area-inset-left, 0px) + 0.75rem); right: calc(env(safe-area-inset-right, 0px) + 0.75rem); bottom: calc(env(safe-area-inset-bottom, 0px) + 0.65rem); z-index: 120; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.25rem; padding: 0.35rem; border: 1px solid var(--glass-border); border-radius: 15px; background: rgba(8,10,12,0.88); backdrop-filter: blur(16px); }
   .mobile-nav button { display: grid; justify-items: center; align-content: center; gap: 0.2rem; min-height: 50px; padding: 0.3rem 0.1rem; border-radius: 10px; color: var(--text-secondary); background: transparent; font-size: 0.72rem; }
   .mobile-nav button:active { background: rgba(255,255,255,0.1); color: #fff; }
-  /* The expanded atmosphere sheet must not be covered by the audio player */
-  body:has(.bottom-bar.expanded) .lofi-player,
-  body:has(.bottom-bar.expanded) .spotify-player-wrapper { visibility: hidden; }
 }
 
 .storage-notice { width: min(100%, 1180px); margin: 0.75rem 0 0; padding: 0.7rem 1rem; background: var(--glass-bg-strong); border: 1px solid var(--glass-border); border-radius: 8px; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.5; }
+
+/* Wide workspace: leave the live scene visible around the clock. */
+@media (min-width: 981px) {
+  .app-container {
+    --edge: max(3vw, (100vw - 1580px) / 2);
+    --action-width: 7rem;
+  }
+  .app-container .overlay {
+    padding: 1.15rem var(--edge);
+    background: linear-gradient(#060912bd, transparent 22%),
+      radial-gradient(ellipse 52% 64% at 32% 46%, #080b17cc, #0b0d1b73 60%, transparent);
+  }
+  .app-container .focus-header {
+    width: 100%;
+    padding-right: calc(4 * var(--action-width) + 1.5rem);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .brand-block .brand-mark {
+    width: 38px;
+    height: 38px;
+    background: url('/world-focus-icon.svg') center / 140%;
+    box-shadow: none;
+  }
+  .brand-block h1 { font-size: 1.35rem; letter-spacing: -.045em; }
+  .brand-block > div > span { display: none; }
+  .app-container .top-widget-area { background: #11152180; }
+  .app-container :is(.settings-btn,.report-btn,.recommend-btn,.auth-btn) {
+    position: absolute;
+    top: calc(1.15rem + 7px);
+    right: calc(var(--edge) + var(--slot) * var(--action-width));
+    width: var(--action-width);
+    justify-content: center;
+    font-size: .88rem;
+    border-radius: 999px;
+    padding: 0;
+  }
+  .app-container :is(.settings-btn,.report-btn,.recommend-btn):not(:hover) {
+    background: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+  }
+  .settings-btn { --slot: 3; }
+  .report-btn { --slot: 2; }
+  .recommend-btn { --slot: 1; }
+  .auth-btn { --slot: 0; }
+  .app-container .auth-popover { top: 5rem; right: var(--edge); position: absolute; }
+  .app-container .main-content { padding-right: 0; margin-bottom: 6rem; }
+  .app-container .main-grid {
+    width: min(100%, 1160px);
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 31vw, 430px);
+    gap: clamp(2rem, 5vw, 6rem);
+    align-items: center;
+  }
+  .main-grid .task-list-container {
+    --pad: clamp(1.25rem, 2vw, 1.85rem);
+    padding: var(--pad);
+    min-height: min(470px, 56vh);
+    max-height: max(420px, 64vh);
+    gap: 1.3rem;
+    background: linear-gradient(150deg, #1d2030da, #10131ff2);
+    border-color: #ffffff29;
+    box-shadow: inset 0 1px #ffffff0f, 0 24px 70px #0003;
+  }
+  .main-grid .task-header h2 { font-size: 1.4rem; letter-spacing: -.035em; }
+  .main-grid .task-list:has(.task-empty) { flex: 1; }
+  .main-grid .task-empty {
+    flex: 1;
+    justify-content: center;
+    padding: 1rem 0 0;
+    gap: .5rem;
+  }
+  .main-grid .task-empty strong { font-size: 1.16rem; margin-top: auto; }
+  .main-grid .task-empty span { font-size: .95rem; }
+  .main-grid .task-empty::before {
+    order: 1;
+    margin: auto calc(-1 * var(--pad)) calc(-1 * var(--pad));
+    width: calc(100% + 2 * var(--pad));
+    mask-image: linear-gradient(transparent, black 44%);
+  }
+}
+@media (min-width: 981px) and (max-width: 1190px) {
+  .app-container { --action-width: 3.25rem; }
+  .app-container :is(.settings-btn,.report-btn,.recommend-btn,.auth-btn) span { display: none; }
+}
+@media (min-width: 981px) and (max-height: 760px) {
+  .app-container .focus-header { margin-bottom: .5rem; }
+}

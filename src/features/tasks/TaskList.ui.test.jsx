@@ -47,6 +47,7 @@ describe('TaskList interactions', () => {
     expect(screen.getByText('Prepare roadmap')).toBeTruthy();
     expect(mockData.settings.activeTaskId).toBe('task-1');
 
+    await user.click(screen.getByRole('button', { name: 'Options for Prepare roadmap' }));
     await user.click(screen.getByRole('button', { name: 'Edit Prepare roadmap' }));
     const editInput = screen.getByRole('textbox', { name: 'Edit task' });
     await user.clear(editInput);
@@ -110,6 +111,7 @@ it('adds and renames subtasks, increases estimates and saves a reusable routine'
   vi.spyOn(crypto, 'randomUUID').mockReturnValue('child');
   const user = userEvent.setup();
   const view = render(<TaskList />);
+  await user.click(screen.getByRole('button', { name: 'Options for Plan' }));
   await user.click(screen.getByRole('button', { name: 'Add subtask to Plan' }));
   await user.type(screen.getByRole('textbox', { name: 'New subtask for Plan' }), 'Outline{Enter}');
   await user.click(screen.getByRole('button', { name: 'Outline' }));
@@ -130,6 +132,7 @@ it('reorders tasks without dragging, lowers estimates and removes routines', asy
   mockData.settings = { routines: [{ id: 'r', name: 'Morning', tasks: [{ text: 'Plan', dueDate: '2026-01-01' }] }] };
   const user = userEvent.setup();
   const view = render(<TaskList />);
+  await user.click(screen.getByRole('button', { name: 'Options for First' }));
   await user.click(screen.getByRole('button', { name: 'Move First down' }));
   expect(mockData.tasks.map(task => task.id)).toEqual(['b', 'a']);
   expect(screen.getByText('First moved to position 2 of 2')).toBeTruthy();

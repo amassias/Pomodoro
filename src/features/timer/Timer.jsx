@@ -27,7 +27,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
   const [seconds, setSeconds] = useState(() => initialTotalSeconds % 60);
   const [isActive, setIsActive] = useState(() => Boolean(initialSession?.isActive && initialRemainingMs > 0));
   const [mode, setMode] = useState(() => initialSession?.mode ?? 'focus');
-  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsDialog = useRef(null);
   const pomodorosCompletedRef = useRef(initialSession?.completedFocusSessions ?? 0);
 
   const tickingAudioRef = useRef(null);
@@ -416,6 +416,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
   const applyPreset = (focusDuration, shortBreakDuration, longBreakDuration) => {
     updateSettings(prev => ({ ...prev, focusDuration, shortBreakDuration, longBreakDuration }));
     loadPhase('focus', focusDuration);
+    optionsDialog.current.close();
   };
 
   const toggleFullscreen = async () => {
@@ -464,55 +465,68 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
           Long break
         </button>
       </div>
-      <div className={`session-options ${optionsOpen ? 'is-open' : ''}`}>
-        <button
-          type="button"
-          className="session-options-toggle"
-          aria-expanded={optionsOpen}
-          aria-controls="session-options-content"
-          onClick={() => setOptionsOpen(prev => !prev)}
-        >
-          <span className="session-options-caret" aria-hidden="true"></span>
-          <span>Session options</span>
+      <div className="session-options">
+        <button type="button" className="session-options-toggle" aria-haspopup="dialog"
+          onClick={() => optionsDialog.current.showModal()}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+          </svg>
+          Session options
         </button>
-        <div id="session-options-content" className="session-options-reveal" aria-hidden={!optionsOpen} inert={!optionsOpen}>
+        <dialog ref={optionsDialog} className="session-dialog" aria-labelledby="session-title"
+          onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
           <div className="session-option-grid">
+            <header>
+              <h2 id="session-title">Session options</h2>
+              <button aria-label="Close session options" onClick={() => optionsDialog.current.close()}>×</button>
+            </header>
             <div className="option-row">
-              <span className="option-row-label" id="preset-row-label">Length</span>
-              <div className="timer-tools" role="group" aria-labelledby="preset-row-label">
-                <button onClick={() => applyPreset(25, 5, 15)} disabled={sharedLocked}>Classic</button>
-                <button onClick={() => applyPreset(50, 10, 20)} disabled={sharedLocked}>Deep 50</button>
-                <button onClick={() => applyPreset(90, 15, 30)} disabled={sharedLocked}>Flow 90</button>
+              <span className="option-row-label" id="preset-row-label">Focus length</span>
+              <div className="timer-tools presets" role="group" aria-labelledby="preset-row-label">
+                {[[25, 5, 15, 'Classic'], [50, 10, 20, 'Deep'], [90, 15, 30, 'Flow']].map(([focus, short, long, name]) => (
+                  <button key={name} onClick={() => applyPreset(focus, short, long)} disabled={sharedLocked}
+                    aria-pressed={settings.focusDuration === focus && settings.shortBreakDuration === short && settings.longBreakDuration === long}>
+                    <strong>{focus} min</strong>{name}
+                  </button>
+                ))}
                 {(Array.isArray(settings.customPresets) ? settings.customPresets : []).map(preset => (
-                  <button key={preset.id} onClick={() => applyPreset(preset.focusDuration, preset.shortBreakDuration, preset.longBreakDuration)} disabled={sharedLocked}>{preset.name}</button>
+                  <button key={preset.id} onClick={() => applyPreset(preset.focusDuration, preset.shortBreakDuration, preset.longBreakDuration)} disabled={sharedLocked}><strong>{preset.focusDuration} min</strong>{preset.name}</button>
                 ))}
               </div>
             </div>
             <div className="option-row">
-              <span className="option-row-label" id="calendar-row-label">Block this time</span>
+              <span className="option-row-label" id="calendar-row-label">Add to calendar</span>
               <CalendarActions labelledBy="calendar-row-label" />
             </div>
             <div className="option-row">
-              <span className="option-row-label">View</span>
               <div className="timer-tools">
-                <button onClick={toggleFullscreen}>Full screen</button>
+                <button onClick={() => { optionsDialog.current.close(); toggleFullscreen(); }}>
+                  {document.fullscreenElement ? 'Exit full screen' : 'Full screen'}
+                </button>
               </div>
             </div>
           </div>
-        </div>
+        </dialog>
       </div>
 
-      <div className="time-display">
-        {String(Math.max(0, Number(minutes) || 0)).padStart(2, '0')}:{String(Math.max(0, Number(seconds) || 0)).padStart(2, '0')}
+      <ClockFace minutes={minutes} seconds={seconds} />
+      <div className="timer-progress" aria-hidden="true">
+        <span style={{ transform: `scaleX(${elapsed})` }} />
+        <i style={{ left: `${elapsed * 100}%` }} />
       </div>
-      <div className="timer-progress" aria-hidden="true"><span style={{ transform: `scaleX(${elapsed})` }} /></div>
       <p className="timer-caption">{sharedLocked ? 'Following the host timer.' : mode === 'focus' ? 'Protect this time. One thing at a time.' : 'Step away and let your attention reset.'}</p>
 
       <div className="timer-controls">
         <button className="primary-btn" onClick={toggleTimer} disabled={sharedLocked}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d={isActive ? 'M3 2h4v12H3zm6 0h4v12H9z' : 'M3 1.5v13L14 8z'} />
+          </svg>
           {sharedLocked ? 'Host controls timer' : isActive ? 'Pause session' : mode === 'focus' ? 'Start focus' : 'Start break'}
         </button>
         <button className="reset-btn" onClick={resetTimer} disabled={sharedLocked}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7" />
+          </svg>
           Reset
         </button>
       </div>
@@ -549,10 +563,28 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         .status-dot.active { background: var(--success-color); box-shadow: 0 0 12px var(--success-color); }
         .break-mode .status-dot.active { background: #54e0c4; box-shadow: 0 0 12px #54e0c4; }
         .long-break .status-dot.active { background: #9789ff; box-shadow: 0 0 12px #9789ff; }
-        .timer-progress { width: min(100%, 17rem); height: 3px; margin-top: -0.2rem; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,0.12); }
-        .timer-progress span { display: block; height: 100%; border-radius: inherit; background: var(--accent-color); transform-origin: left; transition: transform 1s linear; }
-        .break-mode .timer-progress span { background: #54e0c4; }
-        .long-break .timer-progress span { background: #a99eff; }
+        .timer-container { --phase: var(--accent-color); }
+        .timer-container.short-break { --phase: #54e0c4; }
+        .timer-container.long-break { --phase: #b6aaff; }
+        .timer-container.focus-mode {
+          background: radial-gradient(ellipse at top, #492b3666, transparent 70%), linear-gradient(145deg, #191b28eb, #090c14d9);
+        }
+        .timer-progress { position: relative; width: min(94%, 18rem); height: 14px; margin-top: -0.5rem; color: var(--phase); }
+        .timer-progress::before, .timer-progress span {
+          content: ''; position: absolute; inset: 0;
+          background: currentColor;
+          mask: repeating-linear-gradient(90deg, black 0 2px, transparent 2px 6px) center / 100% 50% no-repeat,
+                repeating-linear-gradient(90deg, black 0 2px, transparent 2px 30px);
+        }
+        .timer-progress::before { color: #ffffff52; }
+        .timer-progress span { transform-origin: left; mask: none; height: 2px; top: 6px; transition: transform 1s linear; }
+        .timer-progress i { position: absolute; inset-block: -2px; width: 3px; border-radius: 4px; background: currentColor; transition: left 1s linear; }
+        .timer-controls button { display: inline-flex; gap: .55rem; align-items: center; justify-content: center; }
+        .clock-digit { display: inline-block; }
+        @media (prefers-reduced-motion: no-preference) {
+          .clock-digit { animation: digit-in 180ms ease-out; }
+        }
+        @keyframes digit-in { from { opacity: .48; transform: translateY(-.13em); } }
         .timer-caption { margin: -0.4rem 0 0; color: var(--text-muted); font-size: 0.78rem; text-align: center; }
         .timer-modes {
           display: flex;
@@ -570,30 +602,32 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
           font-weight: 500;
         }
         .timer-modes button.active {
-          background: rgba(255,255,255,0.1);
-          color: #fff;
+          background: color-mix(in srgb, var(--phase) 16%, transparent);
+          color: color-mix(in srgb, var(--phase) 66%, white);
           font-weight: 600;
         }
         .break-mode .timer-modes button.active { background: rgba(84, 224, 196, 0.2); color: #b8fff0; }
         .long-break .timer-modes button.active { background: rgba(151, 137, 255, 0.22); color: #ded9ff; }
-        .session-options-reveal {
-          display: grid;
-          grid-template-rows: 0fr;
-          opacity: 0;
-          transform: translateY(-6px);
-          pointer-events: none;
-          transition: grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease-out, transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+        .session-dialog {
+          width: min(30rem, 94vw); max-height: 88dvh; margin: auto; padding: 0;
+          color: white; text-shadow: none; text-align: left; background: #171a25;
+          border: 1px solid #ffffff24; border-radius: 22px; box-shadow: 0 28px 90px #0008;
+          overscroll-behavior: contain;
         }
-        .session-options.is-open .session-options-reveal {
-          grid-template-rows: 1fr;
-          opacity: 1;
-          transform: translateY(0);
-          pointer-events: auto;
-        }
-        .session-option-grid { min-height: 0; overflow: hidden; display: grid; gap: 0.75rem; width: min(100%, 24rem); margin: 0 auto; text-align: left; }
-        .session-options.is-open .session-option-grid { padding: 0.75rem 4px 4px; }
-        .option-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.5rem; align-items: start; }
-        .option-row-label { color: var(--text-secondary); font-size: 0.8rem; line-height: 36px; }
+        .session-dialog::backdrop { background: #06081299; backdrop-filter: blur(7px); }
+        .session-option-grid { padding: clamp(1rem, 4vw, 1.65rem); display: grid; gap: 1.35rem; grid-template-columns: minmax(0,1fr); }
+        .session-option-grid header { display: flex; align-items: center; justify-content: space-between; }
+        .session-option-grid h2 { font-size: 1.4rem; margin: 0; letter-spacing: -.03em; }
+        .session-option-grid header button { background: #ffffff0d; color: white; border-radius: 50%; width: 36px; height: 36px; font-size: 1.4rem; }
+        .option-row { display: grid; gap: .65rem; }
+        .option-row-label { font-size: .92rem; color: #d3d5de; }
+        .session-dialog .presets { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; }
+        .session-dialog .presets button { flex-direction: column; gap: .2rem; padding: .9rem .25rem; border-radius: 13px; overflow-wrap: anywhere; }
+        .presets strong { font-size: 1.1rem; color: white; }
+        .session-dialog .presets button[aria-pressed=true] { border-color: #ff8984; background: #ff716b18; color: #ffaaa5; }
+        .session-dialog .calendar-actions > :is(a,button) { flex: 1 0 auto; border-radius: 10px; min-height: 42px; }
+        .session-dialog .option-row:last-child { padding-top: 1rem; border-top: 1px solid #ffffff1a; }
+        .session-dialog .option-row:last-child button { width: 100%; border-radius: 10px; min-height: 42px; }
         .timer-tools, .calendar-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
         .timer-tools button, .calendar-actions a, .calendar-actions > button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0.35rem 0.75rem; border: 1px solid var(--glass-border); border-radius: 999px; background: rgba(255,255,255,0.04); color: var(--text-secondary); text-decoration: none; font-size: 0.78rem; line-height: 1.2; }
         .timer-tools button:hover, .calendar-actions a:hover, .calendar-actions > button:hover { color: #fff; border-color: rgba(255,255,255,0.24); }
@@ -613,8 +647,6 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         .session-options { width: 100%; text-align: center; }
         .session-options-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; cursor: pointer; color: var(--text-secondary); background: transparent; border: 0; min-height: 36px; font-size: 0.8rem; padding: 0.5rem; border-radius: 8px; }
         .session-options-toggle:hover { color: #fff; }
-        .session-options-caret { width: 0; height: 0; border-top: 0.28rem solid transparent; border-bottom: 0.28rem solid transparent; border-left: 0.36rem solid currentColor; transform-origin: 35% 50%; transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
-        .session-options.is-open .session-options-caret { transform: rotate(90deg); }
         .session-tools { display: flex; gap: 0.55rem; margin: -0.8rem 0 -0.4rem; }
         .session-tools button { background: transparent; color: var(--text-muted); min-height: 36px; padding: 0.4rem 0.6rem; border-radius: 8px; text-decoration: underline; text-decoration-color: rgba(255,255,255,0.3); text-underline-offset: 4px; font-size: 0.75rem; }
         .session-tools button:hover { color: #fff; }
@@ -662,12 +694,12 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
             gap: 1.25rem;
           }
           .time-display {
-            font-size: clamp(3.25rem, 14vw, 5rem);
+            font-size: clamp(3.5rem, 20vw, 6rem);
           }
           
           @media (max-width: 380px) {
             .time-display {
-                font-size: 3.5rem; /* Ensure it fits on very small devices like SE */
+                font-size: 19vw;
             }
           }
           .timer-controls {
@@ -697,16 +729,72 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
           }
         }
 
-        @media (prefers-reduced-motion: reduce) {
-          .session-options-reveal {
-            transform: none;
-            transition-duration: 1ms;
+        @media (min-width: 981px) {
+          .main-grid #focus-timer {
+            background: transparent;
+            border: 0;
+            box-shadow: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            padding: 0;
+            gap: clamp(.85rem, 2.45vh, 1.75rem);
+            text-shadow: 0 2px 16px #03051099;
           }
-          .session-options-caret { transition-duration: 1ms; }
+          #focus-timer .timer-heading { font-size: .9rem; color: #eeeef5; }
+          #focus-timer .status-dot:not(.active) { background: var(--phase); }
+          #focus-timer .timer-modes {
+            background: #0c0f1bbf;
+            border: 1px solid #ffffff26;
+            backdrop-filter: blur(20px);
+          }
+          #focus-timer .timer-modes button { font-size: .94rem; padding: .8rem 1.35rem; }
+          #focus-timer .timer-modes .active { background: var(--phase); color: #16121c; }
+          #focus-timer .time-display {
+            font-size: clamp(8rem, min(13.5vw, 22vh), 12.5rem);
+            font-weight: 350;
+            letter-spacing: -.018em;
+            text-shadow: 0 5px 40px #0005;
+          }
+          #focus-timer .time-display:has(:nth-child(6)) { font-size: min(11vw, 10rem); }
+          #focus-timer .timer-progress { width: min(80%, 32vw, 26.5rem); margin-block: 0 .4rem; }
+          #focus-timer .timer-progress::before { color: #ffffff80; }
+          #focus-timer .timer-caption { color: #e2e3eb; font-size: .92rem; }
+          #focus-timer .timer-controls { gap: .85rem; }
+          #focus-timer .primary-btn { min-width: 13rem; min-height: 58px; font-size: 1.1rem; }
+          #focus-timer .reset-btn {
+            min-height: 56px;
+            padding-inline: 1.5rem;
+            border-radius: 99px;
+            background: #101320ad;
+            border: 1px solid #ffffff38;
+            color: white;
+          }
+          #focus-timer .reset-btn:hover { background: #292e40; }
+          #focus-timer .session-options { order: 1; }
+          #focus-timer .session-tools { margin: 0 0 -1rem; }
+          #focus-timer :is(.session-tools button,.session-options-toggle) { font-size: .88rem; color: #eeeef6; }
+        }
+        @media (min-width: 981px) and (max-height: 760px) {
+          .main-grid #focus-timer { gap: .72rem; }
+          #focus-timer .session-tools { margin-bottom: -.75rem; }
         }
       `}</style>
     </div>
   );
 };
+
+// Adapted from the per-digit approach of React Bits Counter for a fixed mm:ss clock.
+// Only changed digits remount, so the minute field stays still during a tick.
+function ClockFace({ minutes, seconds }) {
+  const format = value => String(Math.max(0, Number(value) || 0)).padStart(2, '0');
+  const time = `${format(minutes)}:${format(seconds)}`;
+  return (
+    <div className="time-display" role="timer" aria-label={time}>
+      {Array.from(time, (digit, index) => (
+        <span aria-hidden="true" className="clock-digit" key={`${index}-${digit}`}>{digit}</span>
+      ))}
+    </div>
+  );
+}
 
 export default Timer;

@@ -1,5 +1,6 @@
 import Icon from '../../components/ui/Icon';
-import { useState } from 'react';
+import { useToast } from '../../hooks/useToast';
+import { useEffect, useState } from 'react';
 import { useAskDialog } from '../../components/ui/useAskDialog';
 import { useSharedSession } from '../../providers/SharedSessionProvider';
 
@@ -20,7 +21,21 @@ const SharedSessionControl = () => {
     }
   };
 
-  if (!roomId) return <><button className="shared-session-create" disabled={!isAvailable} title={!isAvailable ? 'Shared sessions require an online account service' : undefined} onClick={createRoom}>Share session</button>{error && <span role="status">{error}</span>}</>;
+  const { toast } = useToast();
+  useEffect(() => {
+    if (!roomId && error) toast({ message: error, type: 'error' });
+  }, [roomId, error, toast]);
+
+  if (!roomId) {
+    const connecting = connectionStatus === 'connecting';
+    return (
+      <button className="shared-session-create" disabled={!isAvailable || connecting}
+        title={!isAvailable ? 'Shared sessions require an online account service' : undefined}
+        onClick={createRoom}>
+        {connecting ? 'Creating…' : 'Share session'}
+      </button>
+    );
+  }
 
   return (
     <div className="shared-session" aria-label="Shared focus session">

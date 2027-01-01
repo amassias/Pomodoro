@@ -111,3 +111,17 @@ it("sends the host timer again after a network failure", async () => {
   await screen.findByText("Network down");
   await waitFor(() => expect(attempts).toBe(2), { timeout: 5000 });
 }, 8000);
+
+it("reports a failed creation without exposing a fetch error and lets the host retry", async () => {
+  backend.failure = "TypeError: Failed to fetch";
+  backend.fail = args => args.p_action === "create";
+  render(<SharedSessionProvider><Harness /></SharedSessionProvider>);
+  fireEvent.click(screen.getByText("Create"));
+  await screen.findByText(/Couldn’t create a shared session/);
+  expect(screen.queryByText(backend.failure)).toBeNull();
+  expect(location.search).toBe("");
+  backend.fail = null;
+  fireEvent.click(screen.getByText("Create"));
+  await screen.findByText("connected");
+  expect(screen.queryByText(/Couldn’t create/)).toBeNull();
+});

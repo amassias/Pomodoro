@@ -10,7 +10,7 @@ export const useKeyboardShortcuts = ({ settings, setSettings, showSettings, setS
         return;
       }
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-      if (showSettings || document.querySelector('[aria-modal="true"]')) return;
+      if (showSettings || document.querySelector('[aria-modal="true"], dialog[open]')) return;
       // Preserve native keyboard behavior on interactive and editable controls.
       if (e.target instanceof Element && e.target.closest(
         'input, textarea, select, button, a, [role="button"], [role="slider"], [role="combobox"], [contenteditable]:not([contenteditable="false"])'

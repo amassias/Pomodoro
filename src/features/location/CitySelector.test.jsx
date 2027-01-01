@@ -43,3 +43,24 @@ it('names, reorders and removes saved atmospheres', async () => {
   await user.click(screen.getByRole('button', { name: 'Delete Rainy' }));
   expect(data.settings.atmosphereCollections.map(item => item.name)).toEqual(['Night']);
 });
+
+it('searches across categories and returns focus to the launcher after selection', async () => {
+  const user = userEvent.setup();
+  const select = vi.fn();
+  const cities = {
+    tokyo: { name: 'Tokyo', category: 'Urban Night', id: 'abcdefghijk' },
+    lake: { name: 'Lake Como', category: 'Nature', id: 'abcdefghijl' },
+  };
+  render(<CitySelector currentCity="tokyo" cities={cities} onSelect={select} />);
+  const trigger = screen.getByRole('button', { name: /Studying in Tokyo/ });
+  await user.click(trigger);
+  const search = screen.getByRole('searchbox');
+  await user.type(search, 'unknown');
+  expect(screen.getByText(/No matching scenes/)).toBeTruthy();
+  await user.clear(search);
+  await user.type(search, 'COMO');
+  await user.click(screen.getByRole('button', { name: 'Lake Como' }));
+  expect(select).toHaveBeenCalledWith('lake');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
