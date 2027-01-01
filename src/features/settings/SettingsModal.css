@@ -9,7 +9,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 100;
+    z-index: 1000;
     padding: calc(1rem + env(safe-area-inset-top, 0px))
              calc(1rem + env(safe-area-inset-right, 0px))
              calc(1rem + env(safe-area-inset-bottom, 0px))
@@ -20,7 +20,7 @@
 .preset-list > div { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; color: var(--text-secondary); font-size: 0.75rem; }
 .preset-list button { background: transparent; color: var(--accent-color); padding: 0.25rem; }
 .shortcut-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 1.25rem; }
-.shortcut-grid label { display: grid; gap: 0.3rem; color: var(--text-muted); font-size: 0.68rem; }
+.shortcut-grid label { display: grid; gap: 0.3rem; color: var(--text-muted); font-size: 0.72rem; }
 .shortcut-grid select { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.45rem; }
 .modal-content {
     width: 100%;

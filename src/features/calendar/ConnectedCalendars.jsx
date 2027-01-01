@@ -8,6 +8,8 @@ import {
   readCalendarEvents,
   writeCalendarEvent,
 } from "./calendarConnectors";
+import "./ConnectedCalendars.css";
+
 const PROVIDERS = {
   google: {
     name: "Google",

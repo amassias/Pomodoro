@@ -127,13 +127,6 @@ function App() {
           error={locationsError}
           validationFailed={validationFailed}
         />
-        <nav className="mobile-nav" aria-label="Mobile navigation">
-          <button onClick={() => document.querySelector('#focus-timer')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Timer</button>
-          <button onClick={() => document.querySelector('#focus-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Tasks</button>
-          <button onClick={() => window.dispatchEvent(new Event('open-report'))}>Insights</button>
-          <button onClick={() => setShowSettings(true)}>Settings</button>
-          <button onClick={() => setShowFeedbackModal(true)}>Feedback</button>
-        </nav>
       </div>
 
       <AchievementWatcher />
@@ -171,6 +164,14 @@ function App() {
           />
         ) : <LofiPlayer />}
       </Suspense>
+
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        <button onClick={() => document.querySelector('#focus-timer')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Timer</button>
+        <button onClick={() => document.querySelector('#focus-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Tasks</button>
+        <button onClick={() => window.dispatchEvent(new Event('open-report'))}>Insights</button>
+        <button onClick={() => setShowSettings(true)}>Settings</button>
+        <button onClick={() => setShowFeedbackModal(true)}>Feedback</button>
+      </nav>
 
       {showSettings && (
         <Suspense fallback={null}>

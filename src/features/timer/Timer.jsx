@@ -429,9 +429,10 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
           ? (isActive ? 'Focus in progress' : 'Ready when you are')
           : `${mode === 'longBreak' ? 'Long' : 'Short'} break ${isActive ? 'in progress' : 'paused'}`}</span>
       </div>
-      <div className="timer-modes">
+      <div className="timer-modes" role="group" aria-label="Timer mode">
         <button
           className={mode === 'focus' ? 'active' : ''}
+          aria-pressed={mode === 'focus'}
           onClick={() => setTimerMode('focus')}
           disabled={sharedLocked}
         >
@@ -439,6 +440,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         </button>
         <button
           className={mode === 'shortBreak' ? 'active' : ''}
+          aria-pressed={mode === 'shortBreak'}
           onClick={() => setTimerMode('shortBreak')}
           disabled={sharedLocked}
         >
@@ -446,6 +448,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         </button>
         <button
           className={mode === 'longBreak' ? 'active' : ''}
+          aria-pressed={mode === 'longBreak'}
           onClick={() => setTimerMode('longBreak')}
           disabled={sharedLocked}
         >
@@ -530,7 +533,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
           border-color: rgba(151, 137, 255, 0.42);
         }
         .timer-heading { display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); font-size: 0.75rem; letter-spacing: 0.04em; }
-        .phase-badge { padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(84, 224, 196, 0.16); color: #8af3dd; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; }
+        .phase-badge { padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(84, 224, 196, 0.16); color: #8af3dd; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; }
         .long-break .phase-badge { background: rgba(151, 137, 255, 0.18); color: #c6bdff; }
         .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
         .status-dot.active { background: var(--success-color); box-shadow: 0 0 12px var(--success-color); }
@@ -597,12 +600,11 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         .session-options { width: 100%; text-align: center; }
         .session-options-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; cursor: pointer; color: var(--text-secondary); background: transparent; border: 0; min-height: 36px; font-size: 0.8rem; padding: 0.5rem; border-radius: 8px; }
         .session-options-toggle:hover { color: #fff; }
-        .session-options-toggle:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 3px; }
         .session-options-caret { width: 0; height: 0; border-top: 0.28rem solid transparent; border-bottom: 0.28rem solid transparent; border-left: 0.36rem solid currentColor; transform-origin: 35% 50%; transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
         .session-options.is-open .session-options-caret { transform: rotate(90deg); }
         .session-options .timer-tools button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 0.75rem; }
-        .session-tools { display: flex; gap: 0.55rem; margin-top: -0.8rem; }
-        .session-tools button { background: transparent; color: var(--text-muted); border-bottom: 1px solid rgba(255,255,255,0.2); padding: 0.2rem; font-size: 0.72rem; }
+        .session-tools { display: flex; gap: 0.55rem; margin: -0.8rem 0 -0.4rem; }
+        .session-tools button { background: transparent; color: var(--text-muted); min-height: 36px; padding: 0.4rem 0.6rem; border-radius: 8px; text-decoration: underline; text-decoration-color: rgba(255,255,255,0.3); text-underline-offset: 4px; font-size: 0.75rem; }
         .session-tools button:hover { color: #fff; }
         .primary-btn {
           background: var(--accent-color);
@@ -621,7 +623,8 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         }
         .reset-btn {
           background: transparent;
-          color: rgba(255, 255, 255, 0.5);
+          color: var(--text-secondary);
+          min-height: 44px;
           padding: 0 1rem;
           border: none;
           font-weight: 600;

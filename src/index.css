@@ -15,7 +15,8 @@
   --radius-md: 16px;
   --radius-lg: 24px;
   --shadow-panel: 0 24px 80px rgba(0, 0, 0, 0.38);
-  --focus-ring: 0 0 0 3px rgba(255, 113, 107, 0.34);
+  /* The dark inner ring keeps the coral one visible on coral buttons. */
+  --focus-ring: 0 0 0 2px #090a0c, 0 0 0 4px var(--accent-color);
 }
 
 * {
@@ -73,11 +74,14 @@ button {
 }
 
 button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: none;
+  /* Forced-colors mode drops shadows but draws this outline. */
+  outline: 2px solid transparent;
   box-shadow: var(--focus-ring);
 }
 

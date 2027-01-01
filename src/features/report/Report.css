@@ -298,28 +298,6 @@
   }
 }
 
-@media (max-width: 768px) {
-  .report-btn span, .auth-btn span { display: none; }
-  .report-btn, .auth-btn { width: 42px; min-width: 42px; padding: 0; }
-  .report-modal {
-    width: 100%;
-    border-radius: 16px;
-  }
-  .report-header h2 {
-    font-size: 1.8rem;
-  }
-  .range-btn {
-    padding: 0.7rem 1rem;
-  }
-  .chart-container {
-    min-height: 220px;
-    padding: 1rem;
-  }
-  .chart {
-    gap: 0.75rem;
-  }
-}
-
 @keyframes slideIn {
   from {
     transform: translateY(-20px);
@@ -372,6 +350,17 @@
 .weekly-insight .positive { color: var(--success-color); }
 .weekly-insight .negative { color: var(--accent-color); }
 .weekly-insight .neutral { color: var(--text-muted); }
+.weekly-goal { display: grid; gap: 0.7rem; padding: 1rem; border: 1px solid var(--glass-border); border-radius: 14px; }
+.weekly-goal > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.weekly-goal h3 { font-size: 0.9rem; }
+.weekly-goal > div span, .weekly-goal p { color: var(--text-muted); font-size: 0.75rem; }
+.weekly-goal ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.4rem; list-style: none; }
+.weekly-goal li { display: grid; justify-items: center; gap: 0.3rem; color: var(--text-secondary); font-size: 0.75rem; }
+.weekly-goal li.today { color: var(--text-primary); font-weight: 600; }
+.weekly-goal li strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.weekly-goal-track { display: flex; align-items: flex-end; width: 100%; height: 56px; overflow: hidden; border-radius: 8px; background: rgba(255,255,255,0.06); }
+.weekly-goal-track span { width: 100%; background: rgba(255,113,107,0.6); }
+.weekly-goal-track .reached { background: var(--success-color); }
 .focus-heatmap { display: grid; gap: 0.7rem; padding: 1rem; border: 1px solid var(--glass-border); border-radius: 14px; }
 .focus-heatmap > div:first-child { display: flex; justify-content: space-between; align-items: baseline; }
 .focus-heatmap h3 { margin: 0; font-size: 0.9rem; }
@@ -521,7 +510,7 @@
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: rgba(255, 255, 255, 0.9);
-  padding: 1rem 2rem;
+  padding: 0.9rem 1rem;
   border-radius: 12px;
   cursor: pointer;
   font-size: 1rem;
@@ -539,7 +528,7 @@
   background: rgba(255, 107, 107, 0.2);
   border: 1px solid rgba(255, 107, 107, 0.3);
   color: #ff6b6b;
-  padding: 1rem 2rem;
+  padding: 0.9rem 1rem;
   border-radius: 12px;
   cursor: pointer;
   font-weight: 600;
@@ -553,27 +542,10 @@
 }
 
 .report-actions {
-  display: flex;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
   width: 100%;
-}
-
-.test-btn {
-  width: 48%;
-  background: rgba(107, 180, 255, 0.2);
-  border: 1px solid rgba(107, 180, 255, 0.3);
-  color: #6bb4ff;
-  padding: 1rem 2rem;
-  border-radius: 12px;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 1rem;
-  transition: all 0.2s;
-}
-
-.test-btn:hover {
-  background: rgba(107, 180, 255, 0.3);
-  border-color: rgba(107, 180, 255, 0.5);
 }
 
   .chart-bar.selected {
@@ -673,7 +645,7 @@
   .stat-icon { margin-bottom: 0.4rem; }
   .stat-icon svg { width: 22px; height: 22px; }
   .stat-value { font-size: 1.5rem; margin-bottom: 0.25rem; }
-  .stat-label { font-size: 0.62rem; letter-spacing: 0.04em; }
+  .stat-label { font-size: 0.72rem; letter-spacing: 0.04em; }
 }
 
 @media (max-width: 600px) {
@@ -681,5 +653,42 @@
   .chart { gap: 0.3rem; }
   .chart-bar-wrapper { min-width: 0; gap: 0.5rem; }
   .chart-bar-label { font-size: 0.72rem; }
-  .chart-bar-value { font-size: 0.68rem; }
+  .chart-bar-value { font-size: 0.72rem; }
+}
+
+/* Last, so these win over the base rules above. */
+@media (max-width: 768px) {
+  .report-btn span, .auth-btn span { display: none; }
+  .report-btn, .auth-btn { width: 42px; min-width: 42px; padding: 0; }
+  .report-modal {
+    width: 100%;
+    border-radius: 16px;
+  }
+  .report-header h2 {
+    font-size: 1.8rem;
+  }
+  .range-btn {
+    padding: 0.7rem 1rem;
+  }
+  .chart-container {
+    min-height: 220px;
+    padding: 1rem;
+  }
+  .chart {
+    gap: 0.75rem;
+  }
+  .report-modal { gap: 1.25rem; }
+  .report-header { padding-bottom: 1rem; }
+  .report-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .stat-card { padding: 0.9rem 0.4rem; }
+  .stat-value { font-size: 1.5rem; }
+  .stat-label { font-size: 0.72rem; }
+  .weekly-insight { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .weekly-insight p { grid-column: 1 / -1; }
+  .report-timerange { gap: 0.5rem; }
+  .chart { gap: 0.35rem; }
+  .chart-bar-wrapper { min-width: 0; }
+  .chart-bar-label, .chart-bar-value { font-size: 0.72rem; }
+  .task-insights > div { flex-direction: column; gap: 0.25rem; }
+  .task-insights span { text-align: left; }
 }

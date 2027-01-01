@@ -313,8 +313,8 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
       <style>{`
         .footer-header { width: 100%; color: var(--text-primary); background: transparent; font: inherit; }
         .atmosphere-collections { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.75rem; }
-        .atmosphere-collections > div { display: flex; border: 1px solid var(--glass-border); border-radius: 999px; overflow: hidden; }
-        .atmosphere-collections button { padding: 0.38rem 0.58rem; background: rgba(255,255,255,0.05); color: var(--text-secondary); font-size: 0.68rem; }
+        .atmosphere-collections > div { display: flex; border: 1px solid var(--glass-border); border-radius: 999px; }
+        .atmosphere-collections button { min-width: 32px; min-height: 32px; padding: 0.38rem 0.58rem; border-radius: 999px; background: rgba(255,255,255,0.05); color: var(--text-secondary); font-size: 0.72rem; }
         .atmosphere-collections .save-atmosphere { color: var(--accent-color); border: 1px dashed rgba(255,113,107,0.45); border-radius: 999px; }
         .bottom-bar {
           position: fixed;
