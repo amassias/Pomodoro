@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
+    test: { setupFiles: ["./src/test/setup.js"] },
     build: {
       rollupOptions: {
         output: {

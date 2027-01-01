@@ -34,22 +34,26 @@ const getTotalSessions = (history) => {
 export const ACHIEVEMENT_CATEGORIES = [
     {
         id: 'milestones',
-        title: '🎯 Milestones',
+        title: 'Milestones',
+        icon: 'target',
         description: 'Session count achievements'
     },
     {
         id: 'streaks',
-        title: '🔥 Streaks',
+        title: 'Streaks',
+        icon: 'flame',
         description: 'Consistency achievements'
     },
     {
         id: 'daily',
-        title: '📅 Daily',
+        title: 'Daily',
+        icon: 'calendar',
         description: 'Single-day achievements'
     },
     {
         id: 'time_based',
-        title: '🕐 Time-Based',
+        title: 'Time of day',
+        icon: 'clock',
         description: 'Time of day achievements'
     }
 ];
@@ -60,7 +64,6 @@ export const ACHIEVEMENTS = [
         id: 'first_step',
         title: 'First Step',
         description: 'Complete your first focus session',
-        icon: '🌱',
         category: 'milestones',
         check: (history) => {
             const dates = Object.keys(history || {});
@@ -71,7 +74,6 @@ export const ACHIEVEMENTS = [
         id: 'dedication',
         title: 'Dedication',
         description: 'Complete 50 total lifetime sessions',
-        icon: '⭐',
         category: 'milestones',
         check: (history) => getTotalSessions(history) >= 50
     },
@@ -79,7 +81,6 @@ export const ACHIEVEMENTS = [
         id: 'century',
         title: 'Century',
         description: 'Complete 100 total lifetime sessions',
-        icon: '💯',
         category: 'milestones',
         check: (history) => getTotalSessions(history) >= 100
     },
@@ -87,7 +88,6 @@ export const ACHIEVEMENTS = [
         id: 'veteran',
         title: 'Veteran',
         description: 'Complete 500 total lifetime sessions',
-        icon: '🎖️',
         category: 'milestones',
         check: (history) => getTotalSessions(history) >= 500
     },
@@ -95,7 +95,6 @@ export const ACHIEVEMENTS = [
         id: 'legend',
         title: 'Legend',
         description: 'Complete 1000 total lifetime sessions',
-        icon: '🏆',
         category: 'milestones',
         check: (history) => getTotalSessions(history) >= 1000
     },
@@ -105,7 +104,6 @@ export const ACHIEVEMENTS = [
         id: 'streak_starter',
         title: 'Streak Starter',
         description: 'Maintain a 3-day streak',
-        icon: '🔥',
         category: 'streaks',
         check: (history) => calculateMaxStreak(history) >= 3
     },
@@ -113,7 +111,6 @@ export const ACHIEVEMENTS = [
         id: 'streak_master',
         title: 'Streak Master',
         description: 'Maintain a 7-day streak',
-        icon: '🔥',
         category: 'streaks',
         check: (history) => calculateMaxStreak(history) >= 7
     },
@@ -121,7 +118,6 @@ export const ACHIEVEMENTS = [
         id: 'two_week_warrior',
         title: 'Two Week Warrior',
         description: 'Maintain a 14-day streak',
-        icon: '⚔️',
         category: 'streaks',
         check: (history) => calculateMaxStreak(history) >= 14
     },
@@ -129,7 +125,6 @@ export const ACHIEVEMENTS = [
         id: 'monthly_master',
         title: 'Monthly Master',
         description: 'Maintain a 30-day streak',
-        icon: '📆',
         category: 'streaks',
         check: (history) => calculateMaxStreak(history) >= 30
     },
@@ -137,7 +132,6 @@ export const ACHIEVEMENTS = [
         id: 'unstoppable',
         title: 'Unstoppable',
         description: 'Maintain a 100-day streak',
-        icon: '💎',
         category: 'streaks',
         check: (history) => calculateMaxStreak(history) >= 100
     },
@@ -147,7 +141,6 @@ export const ACHIEVEMENTS = [
         id: 'marathoner',
         title: 'Marathoner',
         description: 'Focus for 4+ hours in a single day',
-        icon: '🏃',
         category: 'daily',
         check: (history) => {
             return Object.values(history || {}).some(sessions => {
@@ -160,7 +153,6 @@ export const ACHIEVEMENTS = [
         id: 'full_workday',
         title: 'Full Workday',
         description: 'Focus for 8+ hours in a single day',
-        icon: '💼',
         category: 'daily',
         check: (history) => {
             return Object.values(history || {}).some(sessions => {
@@ -173,7 +165,6 @@ export const ACHIEVEMENTS = [
         id: 'power_session',
         title: 'Power Session',
         description: 'Complete 10+ sessions in a single day',
-        icon: '⚡',
         category: 'daily',
         check: (history) => {
             return Object.values(history || {}).some(sessions => sessions.length >= 10);
@@ -183,7 +174,6 @@ export const ACHIEVEMENTS = [
         id: 'super_focused',
         title: 'Super Focused',
         description: 'Complete 15+ sessions in a single day',
-        icon: '🚀',
         category: 'daily',
         check: (history) => {
             return Object.values(history || {}).some(sessions => sessions.length >= 15);
@@ -195,7 +185,6 @@ export const ACHIEVEMENTS = [
         id: 'early_bird',
         title: 'Early Bird',
         description: 'Complete a session between 4 AM and 8 AM',
-        icon: '🌅',
         category: 'time_based',
         check: (history) => {
             return Object.values(history || {}).some(sessions =>
@@ -211,7 +200,6 @@ export const ACHIEVEMENTS = [
         id: 'night_owl',
         title: 'Night Owl',
         description: 'Complete a session between 12 AM and 4 AM',
-        icon: '🦉',
         category: 'time_based',
         check: (history) => {
             return Object.values(history || {}).some(sessions =>
@@ -227,7 +215,6 @@ export const ACHIEVEMENTS = [
         id: 'lunchtime_learner',
         title: 'Lunchtime Learner',
         description: 'Complete a session between 12 PM and 1 PM',
-        icon: '🍽️',
         category: 'time_based',
         check: (history) => {
             return Object.values(history || {}).some(sessions =>
@@ -243,7 +230,6 @@ export const ACHIEVEMENTS = [
         id: 'weekend_warrior',
         title: 'Weekend Warrior',
         description: 'Complete a session on Saturday or Sunday',
-        icon: '🎉',
         category: 'time_based',
         check: (history) => {
             return Object.values(history || {}).some(sessions =>
@@ -259,7 +245,6 @@ export const ACHIEVEMENTS = [
         id: 'after_hours',
         title: 'After Hours',
         description: 'Complete a session between 8 PM and 12 AM',
-        icon: '🌙',
         category: 'time_based',
         check: (history) => {
             return Object.values(history || {}).some(sessions =>
@@ -281,3 +266,6 @@ export const getUnlockedAchievements = (history) => {
 export const getAchievementsByCategory = (categoryId) => {
     return ACHIEVEMENTS.filter(achievement => achievement.category === categoryId);
 };
+
+export const getAchievementIcon = (achievement) =>
+    ACHIEVEMENT_CATEGORIES.find(category => category.id === achievement.category)?.icon;

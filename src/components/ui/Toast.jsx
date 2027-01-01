@@ -82,10 +82,10 @@ export const ToastProvider = ({ children }) => {
               align-items: center;
               gap: 0.6rem;
               padding: 0.75rem 1.25rem;
-              background: rgba(20, 20, 20, 0.85);
+              background: var(--glass-bg-strong);
               backdrop-filter: blur(20px);
               -webkit-backdrop-filter: blur(20px);
-              border: 1px solid rgba(255, 255, 255, 0.15);
+              border: 1px solid var(--glass-border);
               border-radius: 14px;
               color: #fff;
               font-family: var(--font-family, 'Outfit', sans-serif);
@@ -94,12 +94,11 @@ export const ToastProvider = ({ children }) => {
               cursor: pointer;
               box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
               will-change: transform, opacity;
-              white-space: nowrap;
             }
 
             .toast-icon {
-              font-size: 1.2rem;
               flex-shrink: 0;
+              color: var(--success-color);
             }
 
             .toast-message {
@@ -108,11 +107,11 @@ export const ToastProvider = ({ children }) => {
 
             .toast-achievement {
               border-color: rgba(255, 215, 0, 0.3);
-              background: rgba(30, 25, 10, 0.9);
             }
+            .toast-achievement .toast-icon { color: #ffd700; }
 
             .toast-success {
-              border-color: rgba(100, 220, 100, 0.3);
+              border-color: rgba(114, 214, 160, 0.35);
             }
 
             .toast-enter {

@@ -36,7 +36,6 @@ describe('TaskList interactions', () => {
     mockData.archivedTasks = [];
     mockData.settings = { activeTaskId: null };
     vi.spyOn(crypto, 'randomUUID').mockReturnValue('task-1');
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   it('adds, focuses, edits and completes a task', async () => {
@@ -77,7 +76,7 @@ describe('TaskList interactions', () => {
     render(<TaskList />);
 
     await user.click(screen.getByRole('button', { name: 'View archived tasks' }));
-    const dialog = screen.getByRole('dialog', { name: 'Archived Tasks' });
+    const dialog = screen.getByRole('dialog', { name: 'Archived tasks' });
     await user.click(within(dialog).getAllByRole('button', { name: 'Select task' })[0]);
     expect(within(dialog).getByText('1 selected')).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'Restore selected' }));
@@ -109,7 +108,6 @@ it('adds and renames subtasks, increases estimates and saves a reusable routine'
   mockData.tasks = [{ id: 'parent', text: 'Plan', subtasks: [], estimatedPomodoros: 1 }];
   mockData.archivedTasks = []; mockData.settings = {};
   vi.spyOn(crypto, 'randomUUID').mockReturnValue('child');
-  vi.spyOn(window, 'prompt').mockReturnValue('Morning');
   const user = userEvent.setup();
   const view = render(<TaskList />);
   await user.click(screen.getByRole('button', { name: 'Add subtask to Plan' }));
@@ -122,5 +120,31 @@ it('adds and renames subtasks, increases estimates and saves a reusable routine'
   expect(mockData.tasks[0].estimatedPomodoros).toBe(2);
   view.rerender(<TaskList />);
   await user.click(screen.getByRole('button', { name: 'Save routine' }));
+  await user.type(screen.getByRole('textbox', { name: 'Routine name' }), 'Morning{Enter}');
   expect(mockData.settings.routines[0]).toMatchObject({ name: 'Morning', tasks: [{ text: 'Plan', estimatedPomodoros: 2, subtasks: [{ text: 'Draft' }] }] });
+});
+
+it('reorders tasks without dragging, lowers estimates and removes routines', async () => {
+  mockData.tasks = [{ id: 'a', text: 'First', subtasks: [], estimatedPomodoros: 2 }, { id: 'b', text: 'Second', subtasks: [] }];
+  mockData.archivedTasks = [];
+  mockData.settings = { routines: [{ id: 'r', name: 'Morning', tasks: [{ text: 'Plan', dueDate: '2026-01-01' }] }] };
+  const user = userEvent.setup();
+  const view = render(<TaskList />);
+  await user.click(screen.getByRole('button', { name: 'Move First down' }));
+  expect(mockData.tasks.map(task => task.id)).toEqual(['b', 'a']);
+  expect(screen.getByText('First moved to position 2 of 2')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Decrease estimate for First' }));
+  expect(mockData.tasks[1].estimatedPomodoros).toBe(1);
+  view.rerender(<TaskList />);
+  await user.click(screen.getByRole('button', { name: 'Morning' }));
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(mockData.tasks).toHaveLength(2);
+  await user.click(screen.getByRole('button', { name: 'Morning' }));
+  const confirm = screen.getByRole('dialog', { name: 'Replace current tasks with “Morning”?' });
+  expect(await axe(confirm)).toHaveNoViolations();
+  await user.click(within(confirm).getByRole('button', { name: 'Replace' }));
+  expect(mockData.tasks).toMatchObject([{ text: 'Plan', dueDate: null }]);
+  await user.click(screen.getByRole('button', { name: 'Delete routine Morning' }));
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
+  expect(mockData.settings.routines).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { mergeAccountState, syncAccountState } from "./accountSync";
+import { mergeAccountState, mergeWorkspace, sameData, syncAccountState } from "./accountSync";
 it("merges independent edits, preserves remote additions and applies explicit local deletions", () => {
   const base = {
     tasks: [
@@ -46,4 +46,35 @@ it("retries a revision conflict without dropping a concurrent edit", async () =>
     { tasks: [{ id: 1, text: "local" }] },
   );
   expect(result.tasks.map((t) => t.id)).toEqual([1, 2]);
+});
+
+const task = { id: "1", text: "Write", completed: false, subtasks: [] };
+const reordered = { subtasks: [], completed: false, text: "Write", id: "1" };
+it("ignores the key order Postgres jsonb returns", () => {
+  expect(sameData(task, reordered)).toBe(true);
+  expect(sameData({ a: 1, b: undefined }, { a: 1 })).toBe(true);
+  expect(sameData([1, 2], [2, 1])).toBe(false);
+});
+it("keeps a task archived on another device out of the active list", () => {
+  const merged = mergeWorkspace(
+    { tasks: [reordered], archived_tasks: [] },
+    { tasks: [task], archived_tasks: [] },
+    { tasks: [], archived_tasks: [{ ...reordered, archivedAt: "now" }] },
+  );
+  expect(merged.tasks).toEqual([]);
+  expect(merged.archived_tasks).toHaveLength(1);
+});
+it("never leaves a task in both lists when it is edited here and archived there", () => {
+  const merged = mergeWorkspace(
+    { tasks: [task], archived_tasks: [] },
+    { tasks: [{ ...task, text: "Edited" }], archived_tasks: [] },
+    { tasks: [], archived_tasks: [task] },
+  );
+  expect([merged.tasks.length, merged.archived_tasks.length]).toEqual([0, 1]);
+  const restored = mergeWorkspace(
+    { tasks: [], archived_tasks: [task] },
+    { tasks: [task], archived_tasks: [] },
+    { tasks: [], archived_tasks: [{ ...task, text: "Renamed" }] },
+  );
+  expect([restored.tasks.length, restored.archived_tasks.length]).toEqual([1, 0]);
 });

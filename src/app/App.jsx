@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
+import Icon from '../components/ui/Icon';
 import { Analytics } from '@vercel/analytics/react';
 import BackgroundVideo from '../features/location/BackgroundVideo';
 import Timer from '../features/timer/Timer';
@@ -23,6 +24,16 @@ const OnboardingTour = lazy(() => import('../features/onboarding/OnboardingTour'
 
 import AchievementWatcher from '../features/report/AchievementWatcher';
 import './App.css';
+
+const SYNC_LABELS = {
+  local: 'Local',
+  temporary: 'Temporary data',
+  syncing: 'Syncing',
+  synced: 'Synced',
+  offline: 'Offline',
+  queued: 'Offline · changes queued',
+  error: 'Sync error',
+};
 
 function App() {
   const {
@@ -90,7 +101,7 @@ function App() {
               <span>Make this session count</span>
             </div>
           </div>
-          <div className={`sync-indicator ${syncStatus}`} title={`Data status: ${syncStatus}`} aria-label={`Data ${syncStatus}`}>{syncStatus === 'local' ? 'Local' : syncStatus === 'temporary' ? 'Temporary data' : syncStatus}</div>
+          <div className={`sync-indicator ${syncStatus}`} title={`Data status: ${SYNC_LABELS[syncStatus]}`}>{SYNC_LABELS[syncStatus]}</div>
           <div className="top-widget-area">
             <SharedSessionControl />
             <DailyProgress />
@@ -103,7 +114,7 @@ function App() {
         {syncStatus === 'temporary' && <p role="status" className="storage-notice">Browser storage is unavailable. Your changes stay in this tab; export JSON from Insights before closing it.</p>}
         <main className="main-content">
           <div className="main-grid">
-            {userDataLoading ? <div className="timer-container glass-panel" role="status">Loading your workspace…</div> : <Timer settings={settings} updateSettings={setSettings} />}
+            {userDataLoading ? <div className="timer-container glass-panel" role="status">Loading your workspace…</div> : <Timer key={userId ?? 'guest'} userId={userId} settings={settings} updateSettings={setSettings} />}
             <TaskList />
           </div>
         </main>
@@ -117,13 +128,6 @@ function App() {
           error={locationsError}
           validationFailed={validationFailed}
         />
-        <nav className="mobile-nav" aria-label="Mobile navigation">
-          <button onClick={() => document.querySelector('#focus-timer')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Timer</button>
-          <button onClick={() => document.querySelector('#focus-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Tasks</button>
-          <button onClick={() => window.dispatchEvent(new Event('open-report'))}>Insights</button>
-          <button onClick={() => setShowSettings(true)}>Settings</button>
-          <button onClick={() => setShowFeedbackModal(true)}>Feedback</button>
-        </nav>
       </div>
 
       <AchievementWatcher />
@@ -161,6 +165,14 @@ function App() {
           />
         ) : <LofiPlayer />}
       </Suspense>
+
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        <button onClick={() => document.querySelector('#focus-timer')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><Icon name="timer" size={20} />Timer</button>
+        <button onClick={() => document.querySelector('#focus-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><Icon name="list" size={20} />Tasks</button>
+        <button onClick={() => window.dispatchEvent(new Event('open-report'))}><Icon name="chart" size={20} />Insights</button>
+        <button onClick={() => setShowSettings(true)}><Icon name="settings" size={20} />Settings</button>
+        <button onClick={() => setShowFeedbackModal(true)}><Icon name="message" size={20} />Feedback</button>
+      </nav>
 
       {showSettings && (
         <Suspense fallback={null}>

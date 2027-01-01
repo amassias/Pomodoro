@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
+import Icon from '../../components/ui/Icon';
 import { createPortal } from 'react-dom';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
+import { useAskDialog } from '../../components/ui/useAskDialog';
 import { restoreTaskById } from '../../lib/tasks.js';
 import { useDialogFocus } from '../../hooks/useDialogFocus.js';
 
@@ -9,6 +11,7 @@ const ArchiveDialog = ({ onClose }) => {
     const { tasks, setTasks, archivedTasks, setArchivedTasks } = useUserData();
     const [selectedArchivedIds, setSelectedArchivedIds] = useState(() => new Set());
     const archiveDialogRef = useRef(null);
+    const { ask, askDialog } = useAskDialog();
 
     useDialogFocus({ open: true, onClose, dialogRef: archiveDialogRef });
 
@@ -19,16 +22,14 @@ const ArchiveDialog = ({ onClose }) => {
         onClose();
     };
 
-    const deleteTask = (id) => {
-        if (!window.confirm('Delete this archived task permanently?')) return;
+    const deleteTask = async (id) => {
+        if (!await ask({ title: 'Delete this archived task permanently?', confirmLabel: 'Delete', danger: true })) return;
         setArchivedTasks(prev => prev.filter(t => t.id !== id));
-        if (selectedArchivedIds.has(id)) {
-            setSelectedArchivedIds(prev => {
-                const next = new Set(prev);
-                next.delete(id);
-                return next;
-            });
-        }
+        setSelectedArchivedIds(prev => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+        });
     };
 
     const toggleArchivedSelection = (id) => {
@@ -68,10 +69,10 @@ const ArchiveDialog = ({ onClose }) => {
         setSelectedArchivedIds(new Set());
     };
 
-    const deleteSelectedArchived = () => {
+    const deleteSelectedArchived = async () => {
         const ids = Array.from(selectedArchivedIds);
         if (ids.length === 0) return;
-        if (!window.confirm(`Delete ${ids.length} archived ${ids.length === 1 ? 'task' : 'tasks'} permanently?`)) return;
+        if (!await ask({ title: `Delete ${ids.length} archived ${ids.length === 1 ? 'task' : 'tasks'} permanently?`, confirmLabel: 'Delete', danger: true })) return;
 
         setArchivedTasks(prev => prev.filter(t => !ids.includes(t.id)));
         setSelectedArchivedIds(new Set());
@@ -81,8 +82,8 @@ const ArchiveDialog = ({ onClose }) => {
         <div className="archive-modal-overlay" onClick={onClose}>
             <div ref={archiveDialogRef} className="archive-modal glass-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="archive-title">
                 <div className="archive-header">
-                    <h2 id="archive-title">Archived Tasks</h2>
-                    <button className="close-btn" onClick={onClose} aria-label="Close">✕</button>
+                    <h2 id="archive-title">Archived tasks</h2>
+                    <button className="close-btn" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
                 </div>
                 {archivedTasks.length > 0 && (
                     <div className="archive-toolbar">
@@ -133,7 +134,7 @@ const ArchiveDialog = ({ onClose }) => {
                                         aria-label={selectedArchivedIds.has(task.id) ? 'Unselect task' : 'Select task'}
                                         aria-pressed={selectedArchivedIds.has(task.id)}
                                     >
-                                        {selectedArchivedIds.has(task.id) ? '✓' : ''}
+                                        {selectedArchivedIds.has(task.id) && <Icon name="check" size={14} />}
                                     </button>
                                     <span className="task-text">{task.text}</span>
                                 </div>
@@ -166,6 +167,7 @@ const ArchiveDialog = ({ onClose }) => {
                     </ul>
                 )}
             </div>
+            {askDialog}
         </div>,
         document.body
     );

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { getProductivityPatterns, getWeeklyComparison } from './insights';
+import { getProductivityPatterns, getWeekDays, getWeeklyComparison } from './insights';
 
 describe('weekly insights', () => {
+  it('splits the current week by day', () => {
+    const days = getWeekDays({ '2026-07-06': [{ duration: 50 }], '2026-07-05': [{ duration: 25 }] }, new Date('2026-07-08T12:00:00'));
+    expect(days.map(day => day.minutes)).toEqual([50, 0, 0, 0, 0, 0, 0]);
+    expect(days.find(day => day.isToday).name).toBe('Wednesday');
+  });
+
   it('compares Monday-based calendar weeks', () => {
     const history = {
       '2026-07-06': [{ duration: 50 }],

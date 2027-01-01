@@ -6,7 +6,7 @@
 
 ## Platform
 
-web
+web (principal), avec une application iOS SwiftUI qui embarque le site et ajoute un widget et une Live Activity (`ios/`)
 
 ## Users
 
@@ -54,7 +54,7 @@ Déduit de l’implémentation : le mécanisme distinctif est l’association d�
 - `src/app/App.jsx` : shell applicatif, lieux, rail d’actions, responsive et orchestration des surfaces.
 - `src/index.css` et styles locaux des composants : implémentation visuelle actuelle documentée dans `DESIGN.md`.
 - `src/features/` : minuteur, tâches, atmosphères, audio, réglages, Insights, onboarding, feedback et session partagée.
-- `public/world-focus-icon.svg`, `public/logos/`, `src/assets/lofi-girl.jpg` et `public/sounds/` : assets utilisés par l’interface.
+- `public/world-focus-icon.svg`, `public/logos/`, `src/assets/lofi-girl.webp` et `public/sounds/` : assets utilisés par l’interface.
 - `supabase/user_state.sql`, `api/youtube/validate.js` et `vercel.json` : persistance, validation des flux et déploiement.
 
 ## Product Principles

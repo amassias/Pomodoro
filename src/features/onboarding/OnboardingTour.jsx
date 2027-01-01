@@ -196,19 +196,18 @@ const OnboardingTour = ({ onComplete }) => {
             onClick={handlePrev}
             disabled={currentStep === 0}
           >
-            ← Back
+            Back
           </button>
           <button className="next-btn" onClick={handleNext}>
-            {isLastStep ? 'Get Started' : 'Next →'}
+            {isLastStep ? 'Start focusing' : 'Next'}
           </button>
         </div>
 
-        <div className="progress-dots">
+        <div className="progress-dots" aria-hidden="true">
           {TOUR_STEPS.map((_, index) => (
-            <div 
+            <span
               key={index} 
               className={`dot ${index === currentStep ? 'active' : ''} ${index < currentStep ? 'completed' : ''}`}
-              onClick={() => setCurrentStep(index)}
             />
           ))}
         </div>
@@ -235,7 +234,7 @@ const OnboardingTour = ({ onComplete }) => {
         .tour-tooltip {
           position: fixed;
           padding: 1.25rem;
-          background: rgba(25, 25, 25, 0.95);
+          background: var(--glass-bg-strong);
           border-radius: 16px;
           z-index: 1000;
           pointer-events: auto;
@@ -268,7 +267,7 @@ const OnboardingTour = ({ onComplete }) => {
           border-radius: 99px;
         }
 
-        .skip-btn {
+        .tour-tooltip .skip-btn {
           background: transparent;
           color: var(--text-secondary);
           font-size: 0.8rem;
@@ -276,17 +275,17 @@ const OnboardingTour = ({ onComplete }) => {
           transition: color 0.2s;
         }
 
-        .skip-btn:hover {
+        .tour-tooltip .skip-btn:hover {
           color: #fff;
         }
 
-        h3 {
+        .tour-tooltip h3 {
           margin: 0 0 0.5rem 0;
           font-size: 1.1rem;
           font-weight: 600;
         }
 
-        p {
+        .tour-tooltip p {
           margin: 0 0 1rem 0;
           font-size: 0.9rem;
           color: var(--text-secondary);
@@ -300,11 +299,11 @@ const OnboardingTour = ({ onComplete }) => {
 
         .prev-btn, .next-btn {
           flex: 1;
-          padding: 0.6rem 1rem;
+          min-height: 44px;
+          padding: 0 1rem;
           border-radius: 99px;
           font-weight: 500;
-          font-size: 0.85rem;
-          transition: all 0.2s;
+          font-size: 0.88rem;
         }
 
         .prev-btn {
@@ -323,13 +322,13 @@ const OnboardingTour = ({ onComplete }) => {
         }
 
         .next-btn {
-          background: #fff;
-          color: #000;
+          background: var(--accent-color);
+          color: #1a0807;
+          font-weight: 600;
         }
 
         .next-btn:hover {
-          transform: scale(1.02);
-          box-shadow: 0 0 12px rgba(255, 255, 255, 0.2);
+          background: #ff837d;
         }
 
         .progress-dots {
@@ -344,17 +343,10 @@ const OnboardingTour = ({ onComplete }) => {
           height: 8px;
           border-radius: 50%;
           background: rgba(255, 255, 255, 0.2);
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-
-        .dot:hover {
-          background: rgba(255, 255, 255, 0.4);
         }
 
         .dot.active {
-          background: #fff;
-          transform: scale(1.2);
+          background: var(--accent-color);
         }
 
         .dot.completed {

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, getUnlockedAchievements, getAchievementsByCategory } from '../../lib/achievements';
+import Icon from '../../components/ui/Icon';
+import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORIES, getAchievementIcon, getUnlockedAchievements, getAchievementsByCategory } from '../../lib/achievements';
 
 const Achievements = ({ history }) => {
     const unlocked = useMemo(() => {
@@ -21,9 +22,8 @@ const Achievements = ({ history }) => {
             </div>
             {nextAchievement && (
                 <div className="next-achievement">
-                    <span>Next milestone</span>
-                    <strong>{nextAchievement.icon} {nextAchievement.title}</strong>
-                    <small>{nextAchievement.description}</small>
+                    <Icon name={getAchievementIcon(nextAchievement)} size={22} />
+                    <div><strong>Next: {nextAchievement.title}</strong><small>{nextAchievement.description}</small></div>
                 </div>
             )}
 
@@ -49,7 +49,7 @@ const Achievements = ({ history }) => {
                                         title={isUnlocked ? 'Unlocked!' : 'Locked'}
                                     >
                                         <div className="achievement-icon">
-                                            {isUnlocked ? achievement.icon : '🔒'}
+                                            <Icon name={isUnlocked ? category.icon : 'lock'} size={18} />
                                         </div>
                                         <div className="achievement-details">
                                             <div className="achievement-title">{achievement.title}</div>
@@ -64,115 +64,25 @@ const Achievements = ({ history }) => {
             })}
 
             <style>{`
-        .achievements-container {
-          margin-top: 2rem;
-          width: 100%;
-        }
-
-        .achievements-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 1.5rem;
-        }
-
-        .achievements-header h3 {
-          margin: 0;
-          font-weight: 500;
-          color: rgba(255, 255, 255, 0.9);
-        }
-
-        .achievements-progress {
-          font-size: 0.85rem;
-          color: rgba(255, 255, 255, 0.6);
-          background: rgba(255, 255, 255, 0.1);
-          padding: 0.3rem 0.8rem;
-          border-radius: 20px;
-        }
-        .next-achievement { display: grid; gap: 0.2rem; margin: -0.5rem 0 1.25rem; padding: 0.85rem 1rem; border: 1px solid rgba(255, 113, 107, 0.28); border-radius: 12px; background: var(--accent-soft); }
-        .next-achievement span { color: var(--accent-color); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em; }
-        .next-achievement strong { font-size: 0.9rem; }
-        .next-achievement small { color: var(--text-secondary); }
-
-        .achievement-category {
-          margin-bottom: 1.5rem;
-        }
-
-        .category-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 0.75rem;
-          padding-bottom: 0.5rem;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .category-title {
-          font-size: 0.95rem;
-          font-weight: 500;
-          color: rgba(255, 255, 255, 0.85);
-        }
-
-        .category-progress {
-          font-size: 0.75rem;
-          color: rgba(255, 255, 255, 0.5);
-        }
-
-        .achievements-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-          gap: 0.75rem;
-        }
-
-        .achievement-card {
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-          padding: 0.75rem;
-          background: rgba(255, 255, 255, 0.05);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 10px;
-          transition: all 0.3s ease;
-        }
-
-        .achievement-card.unlocked {
-          background: rgba(255, 255, 255, 0.1);
-          border-color: rgba(255, 255, 255, 0.3);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-
-        .achievement-card.locked {
-          opacity: 0.5;
-          filter: grayscale(1);
-        }
-
-        .achievement-icon {
-          font-size: 1.5rem;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 40px;
-          height: 40px;
-          flex-shrink: 0;
-        }
-
-        .achievement-details {
-          flex: 1;
-          min-width: 0;
-        }
-
-        .achievement-title {
-          font-weight: 600;
-          font-size: 0.85rem;
-          margin-bottom: 0.15rem;
-          color: rgba(255, 255, 255, 0.95);
-        }
-
-        .achievement-desc {
-          font-size: 0.7rem;
-          color: rgba(255, 255, 255, 0.6);
-          line-height: 1.3;
-        }
+        .achievements-container { display: grid; gap: 1.5rem; width: 100%; }
+        .achievements-header, .category-header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+        .achievements-header h3 { font-size: 1.1rem; font-weight: 600; }
+        .achievements-progress, .category-progress { color: var(--text-secondary); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+        .next-achievement { display: flex; align-items: center; gap: 0.9rem; padding: 0.9rem 1rem; border-radius: 12px; background: var(--accent-soft); }
+        .next-achievement .icon { flex: 0 0 auto; color: var(--accent-color); }
+        .next-achievement div { display: grid; gap: 0.15rem; }
+        .next-achievement strong { font-size: 0.95rem; font-weight: 600; }
+        .next-achievement small { color: var(--text-secondary); font-size: 0.8rem; }
+        .category-header { margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--glass-border); }
+        .category-title { font-size: 0.9rem; font-weight: 600; }
+        .achievements-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.25rem 1rem; }
+        .achievement-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0; }
+        .achievement-icon { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); }
+        .unlocked .achievement-icon { background: rgba(255,215,0,0.14); color: #ffd700; }
+        .achievement-details { min-width: 0; }
+        .achievement-title { color: var(--text-secondary); font-size: 0.88rem; font-weight: 600; }
+        .unlocked .achievement-title { color: var(--text-primary); }
+        .achievement-desc { color: var(--text-secondary); font-size: 0.78rem; line-height: 1.35; }
       `}</style>
         </div>
     );

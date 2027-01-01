@@ -96,3 +96,14 @@ it("recovers a Google event after a duplicate retry instead of creating another 
   expect(request.mock.calls[1][0]).toContain("/events/transaction");
   expect(request.mock.calls[1][1].method).toBeUndefined();
 });
+
+it("returns a plain date for Outlook all-day events", async () => {
+  const request = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      value: [{ id: "a", subject: "Holiday", isAllDay: true, start: { dateTime: "2026-10-15T00:00:00.0000000", timeZone: "UTC" } }],
+    }),
+  });
+  const [event] = await readCalendarEvents("outlook", "token", "selected", request);
+  expect(event).toMatchObject({ allDay: true, start: "2026-10-15" });
+});

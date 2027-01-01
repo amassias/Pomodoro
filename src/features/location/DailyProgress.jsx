@@ -1,3 +1,4 @@
+import Icon from '../../components/ui/Icon';
 import React from 'react';
 import { getWeeklyComparison } from '../../lib/insights';
 import { useUserData } from '../../providers/UserDataProvider';
@@ -51,7 +52,7 @@ const DailyProgress = () => {
                     />
                 </svg>
                 <div className="progress-text">
-                    {isCompleted ? '★' : `${Math.round(percentage)}%`}
+                    {isCompleted ? <Icon name="check" size={18} /> : `${Math.round(percentage)}%`}
                 </div>
             </div>
             <div className="progress-copy">
@@ -93,8 +94,8 @@ const DailyProgress = () => {
                 }
 
                 .progress-copy { display: flex; flex-direction: column; gap: 0.1rem; }
-                .progress-copy span { color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; }
-                .progress-copy strong { font-size: 0.8rem; font-weight: 600; }
+                .progress-copy span { color: var(--text-muted); font-size: 0.75rem; }
+                .progress-copy strong { font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
                 .progress-copy small { color: var(--text-muted); font-weight: 400; }
                 .weekly-progress { padding-left: 0.65rem; border-left: 1px solid var(--glass-border); color: var(--text-secondary); font-size: 0.72rem; white-space: nowrap; }
 

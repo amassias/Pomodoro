@@ -1,10 +1,41 @@
 import { browserSessionStorage as storage } from "../../lib/browserStorage";
-const endpoints = {
-  google: "https://www.googleapis.com/calendar/v3",
-  outlook: "https://graph.microsoft.com/v1.0/me",
+const withUtcMarker = ({ dateTime, timeZone }) =>
+  timeZone === "UTC" && !/Z$|[+-]\d\d:\d\d$/.test(dateTime) ? dateTime + "Z" : dateTime;
+const utcValue = (date) => ({ dateTime: date.toISOString().slice(0, -1), timeZone: "UTC" });
+// Everything that differs between calendar services lives here.
+const adapters = {
+  google: {
+    endpoint: "https://www.googleapis.com/calendar/v3",
+    calendarsPath: "/users/me/calendarList?minAccessRole=writer",
+    toCalendars: (data) => data.items.map((c) => ({ id: c.id, name: c.summary })),
+    eventsQuery: (start, end) =>
+      `/events?singleEvents=true&orderBy=startTime&maxResults=50&timeMin=${start}&timeMax=${end}`,
+    toBody: (event, transactionId) => ({
+      id: transactionId.replaceAll("-", ""),
+      summary: event.title,
+      description: event.details,
+      start: { dateTime: event.start.toISOString() },
+      end: { dateTime: event.end.toISOString() },
+    }),
+  },
+  outlook: {
+    endpoint: "https://graph.microsoft.com/v1.0/me",
+    calendarsPath: "/calendars?$select=id,name,canEdit",
+    toCalendars: (data) =>
+      data.value.filter((c) => c.canEdit).map((c) => ({ id: c.id, name: c.name })),
+    eventsQuery: (start, end) =>
+      `/calendarView?startDateTime=${start}&endDateTime=${end}&$top=50&$orderby=start/dateTime`,
+    toBody: (event, transactionId) => ({
+      subject: event.title,
+      body: { contentType: "text", content: event.details },
+      start: utcValue(event.start),
+      end: utcValue(event.end),
+      transactionId,
+    }),
+  },
 };
 const api = async (provider, token, path, options = {}, request = fetch) => {
-  const response = await request(endpoints[provider] + path, {
+  const response = await request(adapters[provider].endpoint + path, {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -30,18 +61,8 @@ const api = async (provider, token, path, options = {}, request = fetch) => {
   return response.status === 204 ? null : response.json();
 };
 export const readCalendars = async (provider, token) => {
-  const data = await api(
-    provider,
-    token,
-    provider === "google"
-      ? "/users/me/calendarList?minAccessRole=writer"
-      : "/calendars?$select=id,name,canEdit",
-  );
-  return provider === "google"
-    ? data.items.map((c) => ({ id: c.id, name: c.summary }))
-    : data.value
-        .filter((c) => c.canEdit)
-        .map((c) => ({ id: c.id, name: c.name }));
+  const { calendarsPath, toCalendars } = adapters[provider];
+  return toCalendars(await api(provider, token, calendarsPath));
 };
 export const readCalendarEvents = async (
   provider,
@@ -52,25 +73,25 @@ export const readCalendarEvents = async (
   const now = new Date();
   const end = new Date(now.getTime() + 7 * 86400000);
   const path =
-    provider === "google"
-      ? `/calendars/${encodeURIComponent(calendar)}/events?singleEvents=true&orderBy=startTime&maxResults=50&timeMin=${now.toISOString()}&timeMax=${end.toISOString()}`
-      : `/calendars/${encodeURIComponent(calendar)}/calendarView?startDateTime=${now.toISOString()}&endDateTime=${end.toISOString()}&$top=50&$orderby=start/dateTime`;
+    `/calendars/${encodeURIComponent(calendar)}` +
+    adapters[provider].eventsQuery(now.toISOString(), end.toISOString());
   const data = await api(provider, token, path, {}, request);
   return (data.items || data.value || [])
     .filter((e) => e.status !== "cancelled" && !e.isCancelled)
-    .map((e) => ({
-      id: e.id,
-      title: e.summary || e.subject || "Busy",
-      allDay: !e.start?.dateTime || e.isAllDay === true,
-      start: e.start?.dateTime
-        ? e.start.timeZone === "UTC" &&
-          !/Z$|[+-]\d\d:\d\d$/.test(e.start.dateTime)
-          ? e.start.dateTime + "Z"
-          : e.start.dateTime
-        : e.start?.date,
-      end: e.end?.dateTime || e.end?.date,
-      url: e.htmlLink || e.webLink,
-    }));
+    .map((e) => {
+      const allDay = !e.start?.dateTime || e.isAllDay === true;
+      return {
+        id: e.id,
+        title: e.summary || e.subject || "Busy",
+        allDay,
+        // All-day events are calendar dates; Outlook still sends them with a time.
+        start: allDay
+          ? e.start?.date || e.start?.dateTime?.slice(0, 10)
+          : withUtcMarker(e.start),
+        end: e.end?.dateTime || e.end?.date,
+        url: e.htmlLink || e.webLink,
+      };
+    });
 };
 export const writeCalendarEvent = (
   provider,
@@ -79,37 +100,17 @@ export const writeCalendarEvent = (
   event,
   transactionId,
   request = fetch,
-) => {
-  const body =
-    provider === "google"
-      ? {
-          id: transactionId.replaceAll("-", ""),
-          summary: event.title,
-          description: event.details,
-          start: { dateTime: event.start.toISOString() },
-          end: { dateTime: event.end.toISOString() },
-        }
-      : {
-          subject: event.title,
-          body: { contentType: "text", content: event.details },
-          start: {
-            dateTime: event.start.toISOString().slice(0, -1),
-            timeZone: "UTC",
-          },
-          end: {
-            dateTime: event.end.toISOString().slice(0, -1),
-            timeZone: "UTC",
-          },
-          transactionId,
-        };
-  return api(
+) =>
+  api(
     provider,
     token,
     `/calendars/${encodeURIComponent(calendar)}/events`,
-    { method: "POST", body: JSON.stringify(body) },
+    {
+      method: "POST",
+      body: JSON.stringify(adapters[provider].toBody(event, transactionId)),
+    },
     request,
   );
-};
 let googleLoad;
 export const loadGoogleIdentity = () => {
   if (window.google?.accounts?.oauth2) return Promise.resolve();

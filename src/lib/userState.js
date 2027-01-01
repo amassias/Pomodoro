@@ -1,5 +1,12 @@
 import { getLocalDateKey } from './date';
 
+// Shared by account loading, which repairs values, and backup import, which rejects them.
+export const POSITIVE_INTEGER_SETTINGS = ['focusDuration', 'shortBreakDuration', 'longBreakDuration', 'dailyGoal', 'weeklyGoal'];
+export const PRESET_DURATIONS = POSITIVE_INTEGER_SETTINGS.slice(0, 3);
+export const VOLUME_SETTINGS = ['alarmVolume', 'tickingVolume'];
+export const COLLECTION_SETTINGS = ['customPresets', 'atmosphereCollections', 'routines'];
+export const ALARM_REPEAT = { min: 1, max: 10 };
+
 const normalizeTask = (task) => {
   if (!task || typeof task !== 'object') return null;
   const id =
@@ -72,14 +79,14 @@ export const normalizeHistory = (value) => {
 export const publicSettings = (settings) => {
   if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return {};
   const { spotifyToken: _token, spotifyRefreshToken: _refresh, spotifyTokenExpiresAt: _expires, ...preferences } = settings || {};
-  for (const key of ['focusDuration', 'shortBreakDuration', 'longBreakDuration', 'dailyGoal', 'weeklyGoal']) {
+  for (const key of POSITIVE_INTEGER_SETTINGS) {
     if (preferences[key] != null && (!Number.isInteger(Number(preferences[key])) || Number(preferences[key]) <= 0)) delete preferences[key];
   }
-  for (const key of ['alarmVolume', 'tickingVolume']) {
+  for (const key of VOLUME_SETTINGS) {
     if (preferences[key] != null) preferences[key] = Math.min(100, Math.max(0, Number(preferences[key]) || 0));
   }
-  if (preferences.alarmRepeat != null) preferences.alarmRepeat = Math.min(10, Math.max(1, Math.round(Number(preferences.alarmRepeat)) || 1));
-  for (const key of ['customPresets', 'atmosphereCollections', 'routines']) {
+  if (preferences.alarmRepeat != null) preferences.alarmRepeat = Math.min(ALARM_REPEAT.max, Math.max(ALARM_REPEAT.min, Math.round(Number(preferences.alarmRepeat)) || ALARM_REPEAT.min));
+  for (const key of COLLECTION_SETTINGS) {
     if (preferences[key] == null) continue;
     preferences[key] = (Array.isArray(preferences[key]) ? preferences[key] : []).filter(item => item && typeof item.id === 'string' && typeof item.name === 'string');
   }

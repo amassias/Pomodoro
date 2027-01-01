@@ -1,5 +1,9 @@
 import { browserLocalStorage } from './browserStorage';
+import { scopedKey } from './storage';
 export const TIMER_SESSION_KEY = 'pomodoro-active-session-v1';
+
+// Each account keeps its own timer, so switching users cannot credit the wrong one.
+export const timerSessionKey = (userId) => scopedKey(userId, TIMER_SESSION_KEY);
 
 const VALID_MODES = new Set(['focus', 'shortBreak', 'longBreak']);
 
@@ -25,26 +29,26 @@ export const normalizeTimerSession = (value, now = Date.now(), { allowExpired = 
   };
 };
 
-export const readTimerSession = (storage, now = Date.now(), options) => {
+export const readTimerSession = (storage, now = Date.now(), { userId, ...options } = {}) => {
   try {
-    return normalizeTimerSession(JSON.parse((storage ?? browserLocalStorage).getItem(TIMER_SESSION_KEY)), now, options);
+    return normalizeTimerSession(JSON.parse((storage ?? browserLocalStorage).getItem(timerSessionKey(userId))), now, options);
   } catch {
     return null;
   }
 };
 
-export const writeTimerSession = (session, storage) => {
+export const writeTimerSession = (session, storage, userId) => {
   try {
-    (storage ?? browserLocalStorage).setItem(TIMER_SESSION_KEY, JSON.stringify(session));
+    (storage ?? browserLocalStorage).setItem(timerSessionKey(userId), JSON.stringify(session));
     if (!storage && typeof window !== 'undefined') window.webkit?.messageHandlers?.focusTimer?.postMessage(session);
   } catch {
     // Timer persistence must never block the timer.
   }
 };
 
-export const clearTimerSession = (storage) => {
+export const clearTimerSession = (storage, userId) => {
   try {
-    (storage ?? browserLocalStorage).removeItem(TIMER_SESSION_KEY);
+    (storage ?? browserLocalStorage).removeItem(timerSessionKey(userId));
     if (!storage && typeof window !== 'undefined') window.webkit?.messageHandlers?.focusTimer?.postMessage({ mode: 'focus', isActive: false, remainingMs: 0 });
   } catch {
     // Ignore unavailable storage.

@@ -1,6 +1,7 @@
-import { cacheAccountState, readAccountCache, mergeAccountState, syncAccountState } from '../lib/accountSync';
+import { cacheAccountState, mergeWorkspace, placeTasksOnce, readAccountCache, sameData, syncAccountState } from '../lib/accountSync';
 import { browserLocalStorage as localStorage } from '../lib/browserStorage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_CITY } from '../features/location/cities';
 import { supabase } from '../lib/supabase';
 import { readJson, removeKey, scopedKey, storageKeys, writeJson } from '../lib/storage';
 import { getLocalDateKey } from '../lib/date';
@@ -9,7 +10,6 @@ import { useAuth } from './AuthProvider.jsx';
 
 const UserDataContext = createContext(null);
 
-const DEFAULT_CITY = 'seoul_hangang';
 const DEFAULT_SPOTIFY_PLAYLIST = 'spotify:playlist:0vvXsWCC9xrXsKd4JyS05a';
 
 const getDefaultSettings = ({ userId }) => {
@@ -103,6 +103,39 @@ const isEffectivelyEmpty = (value, type) => {
   return value == null;
 };
 
+// Turns a database row into the exact shape the app holds in memory. The same value is the
+// base of the three-way merge, so defaults and cleanups never look like local edits.
+const normalizeRow = (userId, row) => {
+  const { _customLocations, _favoriteCities, ...persisted } = row.settings || {};
+  const settings = mergeSettings({ defaults: getDefaultSettings({ userId }), persisted });
+  return placeTasksOnce({
+    ...row,
+    user_id: userId,
+    city: row.city || DEFAULT_CITY,
+    tasks: normalizeTasks(row.tasks),
+    archived_tasks: normalizeArchivedTasks(row.archived_tasks),
+    pomodoro_history: normalizeHistory(row.pomodoro_history),
+    settings: sanitizeSettingsForDb(settings, { customLocations: _customLocations, favoriteCities: _favoriteCities }),
+  });
+};
+
+const fetchOrCreateRow = async (userId) => {
+  const { data, error } = await supabase
+    .from('user_state')
+    .select('user_id, city, tasks, archived_tasks, pomodoro_history, settings, updated_at')
+    .eq('user_id', userId)
+    .abortSignal(AbortSignal.timeout(10_000))
+    .maybeSingle();
+  if (error) throw error;
+  if (data) return data;
+
+  const insert = await supabase.from('user_state').insert({
+    user_id: userId, city: DEFAULT_CITY, tasks: [], archived_tasks: [], pomodoro_history: {}, settings: {},
+  }).select().single();
+  if (insert.error) throw insert.error;
+  return insert.data;
+};
+
 export const UserDataProvider = ({ children }) => {
   const { user } = useAuth();
   const userId = user?.id ?? null;
@@ -129,8 +162,20 @@ export const UserDataProvider = ({ children }) => {
     return () => { window.removeEventListener('online', retry); window.clearInterval(timer); };
   }, []);
   const lastLoadedUserIdRef = useRef(null);
-  const lastRemoteUpdatedAtRef = useRef(null);
-  const skipNextPersistRef = useRef(false);
+
+  const applyRow = useCallback((row) => {
+    const { _customLocations, _favoriteCities, ...persisted } = row.settings;
+    accountBaseRef.current = row;
+    lastLoadedUserIdRef.current = row.user_id;
+    setTasks(row.tasks);
+    setArchivedTasks(row.archived_tasks);
+    setPomodoroHistory(row.pomodoro_history);
+    setCity(row.city);
+    setFavoriteCities(_favoriteCities || []);
+    setCustomLocations(_customLocations || {});
+    setSettings(mergeSettings({ defaults: getDefaultSettings({ userId: row.user_id }), persisted }));
+    setLastSyncedAt(row.updated_at || null);
+  }, []);
 
   useEffect(() => {
     const updateStorageStatus = event => {
@@ -159,32 +204,6 @@ export const UserDataProvider = ({ children }) => {
       setSettings(mergeSettings({ defaults: getDefaultSettings({ userId: null }), persisted: readJson(storageKeys.settings, {}) }));
     };
 
-    const ensureRow = async (id) => {
-      // Try fetching first.
-      const { data, error } = await supabase
-        .from('user_state')
-        .select('user_id, city, tasks, archived_tasks, pomodoro_history, settings, updated_at')
-        .eq('user_id', id)
-        .abortSignal(AbortSignal.timeout(10_000))
-        .maybeSingle();
-
-      if (error) throw error;
-      if (data) return data;
-
-      const defaults = {
-        user_id: id,
-        city: DEFAULT_CITY,
-        tasks: [],
-        archived_tasks: [],
-        pomodoro_history: {},
-        settings: {},
-      };
-
-      const insert = await supabase.from('user_state').insert(defaults).select().single();
-      if (insert.error) throw insert.error;
-      return insert.data;
-    };
-
     const run = async () => {
       setLoading(true);
       try {
@@ -194,99 +213,52 @@ export const UserDataProvider = ({ children }) => {
         }
 
         const cached = readAccountCache(userId);
-        let row;
-        try { row = await ensureRow(userId); }
-        catch (error) { if (!cached?.row) throw error; row = cached.row; }
+        let base;
+        try {
+          base = normalizeRow(userId, await fetchOrCreateRow(userId));
+        } catch (error) {
+          console.warn('Account unavailable; working from this device', error);
+          // `unconfirmed` makes the sync effect fetch the real row before it saves anything.
+          // Without a cache the base is empty, so offline work merges in as additions.
+          base = { ...normalizeRow(userId, cached?.row || {}), unconfirmed: true };
+        }
         if (cancelled) return;
-        accountBaseRef.current = row;
-        if (cached?.pending) row = mergeAccountState(cached.row, cached.pending, row);
-        if (cancelled) return;
+        let row = cached?.pending ? normalizeRow(userId, mergeWorkspace(cached.row, cached.pending, base)) : base;
 
-        // Optional one-time migration from guest localStorage → account.
-        // Only when the account is empty and guest has data.
-        const guestTasks = normalizeTasks(readJson(storageKeys.tasks, []));
-        const guestArchived = normalizeArchivedTasks(readJson(storageKeys.archivedTasks, []));
-        const guestHistory = readJson(storageKeys.history, {});
+        // One-time migration of guest data into an empty account.
+        const guest = {
+          tasks: normalizeTasks(readJson(storageKeys.tasks, [])),
+          archived_tasks: normalizeArchivedTasks(readJson(storageKeys.archivedTasks, [])),
+          pomodoro_history: normalizeHistory(readJson(storageKeys.history, {})),
+        };
         const guestFavorites = readJson(storageKeys.favoriteCities, []);
-
         const shouldMigrate =
+          !base.unconfirmed &&
           isEffectivelyEmpty(row.tasks, 'array') &&
           isEffectivelyEmpty(row.archived_tasks, 'array') &&
           isEffectivelyEmpty(row.pomodoro_history, 'object') &&
-          isEffectivelyEmpty(row.settings?._favoriteCities, 'array') &&
-          (!isEffectivelyEmpty(guestTasks, 'array') ||
-            !isEffectivelyEmpty(guestArchived, 'array') ||
-            !isEffectivelyEmpty(guestHistory, 'object') ||
+          isEffectivelyEmpty(row.settings._favoriteCities, 'array') &&
+          (!isEffectivelyEmpty(guest.tasks, 'array') ||
+            !isEffectivelyEmpty(guest.archived_tasks, 'array') ||
+            !isEffectivelyEmpty(guest.pomodoro_history, 'object') ||
             !isEffectivelyEmpty(guestFavorites, 'array'));
 
-        const mergedRow = shouldMigrate
-          ? {
-            ...row,
-            tasks: guestTasks,
-            archived_tasks: guestArchived,
-            pomodoro_history: guestHistory && typeof guestHistory === 'object' ? guestHistory : {},
-            settings: sanitizeSettingsForDb(row.settings, {
-              customLocations: row.settings?._customLocations,
-              favoriteCities: guestFavorites,
-            }),
-          }
-          : row;
-
-        if (!cancelled) {
-          setTasks(normalizeTasks(mergedRow.tasks));
-          setArchivedTasks(normalizeArchivedTasks(mergedRow.archived_tasks));
-          setPomodoroHistory(normalizeHistory(mergedRow.pomodoro_history));
-          setCity(mergedRow.city || DEFAULT_CITY);
-
-          const defaults = getDefaultSettings({ userId });
-          const persistedSettings = mergedRow.settings || {};
-          // Extract location preferences embedded in settings JSONB.
-          const {
-            _customLocations: dbCustomLocations,
-            _favoriteCities: dbFavoriteCities,
-            ...cleanPersistedSettings
-          } = persistedSettings;
-          setFavoriteCities(Array.isArray(dbFavoriteCities) ? dbFavoriteCities : []);
-          setSettings(mergeSettings({ defaults, persisted: cleanPersistedSettings }));
-          setCustomLocations(
-            dbCustomLocations && typeof dbCustomLocations === 'object'
-              ? dbCustomLocations
-              : {}
-          );
-
-          lastLoadedUserIdRef.current = userId;
-          lastRemoteUpdatedAtRef.current = mergedRow.updated_at || null;
-          setLastSyncedAt(mergedRow.updated_at || null);
-          setSyncStatus('synced');
-        }
-
         if (shouldMigrate) {
-          // Persist migrated state, then clear guest keys to avoid cross-account leakage.
-          const migration = await supabase
-            .from('user_state')
-            .upsert(
-              {
-                user_id: userId,
-                city: mergedRow.city || DEFAULT_CITY,
-                tasks: normalizeTasks(mergedRow.tasks),
-                archived_tasks: normalizeArchivedTasks(mergedRow.archived_tasks),
-                pomodoro_history: mergedRow.pomodoro_history,
-                settings: mergedRow.settings || {},
-              },
-              { onConflict: 'user_id' }
-            );
-
-          if (migration.error) throw migration.error;
+          row = normalizeRow(userId, { ...row, ...guest, settings: { ...row.settings, _favoriteCities: guestFavorites } });
+          // Queue the migrated data before clearing the guest keys, so a failed save cannot lose it.
+          cacheAccountState(userId, base, row);
           removeKey(storageKeys.tasks);
           removeKey(storageKeys.archivedTasks);
           removeKey(storageKeys.history);
           removeKey(storageKeys.favoriteCities);
         }
+
+        applyRow(row);
+        accountBaseRef.current = base;
+        setSyncStatus(base.unconfirmed ? 'offline' : 'synced');
       } catch (err) {
         console.warn('Failed to load user state', err);
         if (!cancelled) {
-          // Fall back to guest state if DB fails.
-          loadGuest();
           setSyncStatus('error');
         }
       } finally {
@@ -299,7 +271,7 @@ export const UserDataProvider = ({ children }) => {
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, applyRow]);
 
   // Persist guest data to localStorage (no DB).
   // Each of these must wait for the initial load, exactly like the city and DB
@@ -343,66 +315,50 @@ export const UserDataProvider = ({ children }) => {
   // Persist the queue before contacting the server. Never share it across accounts.
   useEffect(() => {
     if (!userId || loading || lastLoadedUserIdRef.current !== userId) return;
-    if (skipNextPersistRef.current) { skipNextPersistRef.current = false; return; }
     let cancelled = false;
+    const base = accountBaseRef.current;
     const payload = { user_id: userId, city: city || DEFAULT_CITY, tasks: normalizeTasks(tasks),
-      archived_tasks: normalizeArchivedTasks(archivedTasks), pomodoro_history: pomodoroHistory,
+      archived_tasks: normalizeArchivedTasks(archivedTasks), pomodoro_history: normalizeHistory(pomodoroHistory),
       settings: sanitizeSettingsForDb(settings, { customLocations, favoriteCities }) };
-    if (Object.keys(payload).every(key => JSON.stringify(payload[key]) === JSON.stringify(accountBaseRef.current?.[key]))) return;
-    cacheAccountState(userId, accountBaseRef.current, payload);
+    const unchanged = Object.keys(payload).every(key => sameData(payload[key], base?.[key]));
+    if (!unchanged) cacheAccountState(userId, base, payload);
+    else if (readAccountCache(userId)?.pending) cacheAccountState(userId, base);
+    if (unchanged && !base?.unconfirmed) return;
     debounceRef.current = setTimeout(async () => {
-      if (!navigator.onLine) { setSyncStatus('offline — changes queued'); return; }
+      const waiting = unchanged ? 'offline' : 'queued';
+      if (!navigator.onLine) { setSyncStatus(waiting); return; }
       setSyncStatus('syncing');
       try {
-        const row = await syncAccountState(supabase, userId, accountBaseRef.current, payload);
+        // A cached row carries its revision, so the save itself detects anything newer.
+        const remote = base.unconfirmed && (unchanged || !base.updated_at) ? await fetchOrCreateRow(userId) : base;
+        const saved = unchanged ? remote : await syncAccountState(supabase, userId, base, payload, remote);
         if (cancelled) return;
-        accountBaseRef.current = row;
-        lastRemoteUpdatedAtRef.current = row.updated_at;
+        const row = normalizeRow(userId, saved);
         cacheAccountState(userId, row);
-        skipNextPersistRef.current = true;
-        setTasks(normalizeTasks(row.tasks)); setArchivedTasks(normalizeArchivedTasks(row.archived_tasks));
-        setPomodoroHistory(normalizeHistory(row.pomodoro_history)); setCity(row.city || DEFAULT_CITY);
-        setFavoriteCities(row.settings?._favoriteCities || []); setCustomLocations(row.settings?._customLocations || {});
-        setSettings(mergeSettings({ defaults: getDefaultSettings({ userId }), persisted: row.settings }));
-        setSyncStatus('synced'); setLastSyncedAt(row.updated_at);
+        applyRow(row);
+        setSyncStatus('synced');
       } catch (err) {
-        if (!cancelled) { console.warn('Changes retained for retry', err); setSyncStatus('offline — changes queued'); }
+        if (!cancelled) { console.warn('Changes retained for retry', err); setSyncStatus(waiting); }
       }
     }, 600);
     return () => { cancelled = true; clearTimeout(debounceRef.current); };
-  }, [userId, loading, tasks, archivedTasks, pomodoroHistory, favoriteCities, customLocations, city, settings, syncRetry]);
+  }, [userId, loading, tasks, archivedTasks, pomodoroHistory, favoriteCities, customLocations, city, settings, syncRetry, applyRow]);
 
   useEffect(() => {
     if (!userId || loading) return undefined;
     let cancelled = false;
     const channel = supabase.channel(`user-state-sync:${userId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'user_state', filter: `user_id=eq.${userId}` }, ({ new: row }) => {
-        if (cancelled || !row?.updated_at || row.updated_at === lastRemoteUpdatedAtRef.current) return;
+        if (cancelled || !row?.updated_at || row.updated_at === accountBaseRef.current?.updated_at) return;
         if (readAccountCache(userId)?.pending) return;
-        accountBaseRef.current = row;
-        cacheAccountState(userId, row);
-        lastLoadedUserIdRef.current = userId;
-        lastRemoteUpdatedAtRef.current = row.updated_at;
-        skipNextPersistRef.current = true;
-        setTasks(normalizeTasks(row.tasks));
-        setArchivedTasks(normalizeArchivedTasks(row.archived_tasks));
-        setPomodoroHistory(normalizeHistory(row.pomodoro_history));
-        setCity(row.city || DEFAULT_CITY);
-        const persistedSettings = row.settings || {};
-        const {
-          _customLocations: remoteLocations,
-          _favoriteCities: remoteFavoriteCities,
-          ...cleanSettings
-        } = persistedSettings;
-        setFavoriteCities(Array.isArray(remoteFavoriteCities) ? remoteFavoriteCities : []);
-        setCustomLocations(remoteLocations && typeof remoteLocations === 'object' ? remoteLocations : {});
-        setSettings(mergeSettings({ defaults: getDefaultSettings({ userId }), persisted: cleanSettings }));
-        setLastSyncedAt(row.updated_at);
+        const next = normalizeRow(userId, row);
+        cacheAccountState(userId, next);
+        applyRow(next);
         setSyncStatus('synced');
       })
       .subscribe();
     return () => { cancelled = true; supabase.removeChannel(channel); };
-  }, [loading, userId]);
+  }, [loading, userId, applyRow]);
 
   const persistSpotifySecretsToLocalStorage = useCallback(({ token, refreshToken, expiresAt }) => {
     const tokenKey = scopedKey(userId, storageKeys.spotifyToken);

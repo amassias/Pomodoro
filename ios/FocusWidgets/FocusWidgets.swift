@@ -2,6 +2,16 @@ import SwiftUI
 import WidgetKit
 import ActivityKit
 
+// Same phase colors as the web timer: coral focus, teal short break, violet long break.
+extension FocusActivity.ContentState {
+    var tint: Color {
+        switch mode {
+        case "shortBreak": return Color(red: 0.33, green: 0.88, blue: 0.77)
+        case "longBreak": return Color(red: 0.66, green: 0.62, blue: 1)
+        default: return Color(red: 1, green: 0.44, blue: 0.42)
+        }
+    }
+}
 struct Countdown: View {
     let state: FocusActivity.ContentState
     var body: some View {
@@ -12,15 +22,15 @@ struct Countdown: View {
 struct FocusLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FocusActivity.self) { context in
-            HStack { Image(systemName: "timer"); VStack(alignment: .leading) { Text(context.state.label).font(.headline); Text(context.state.running ? "Protect this time" : "Paused").font(.caption) }; Spacer(); Countdown(state: context.state).font(.title) }.padding().activityBackgroundTint(Color(.systemBackground))
+            HStack { Image(systemName: "timer").foregroundStyle(context.state.tint); VStack(alignment: .leading) { Text(context.state.label).font(.headline); Text(context.state.running ? "Protect this time" : "Paused").font(.caption) }; Spacer(); Countdown(state: context.state).font(.title) }.padding().activityBackgroundTint(Color(.systemBackground))
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { Label(context.state.label, systemImage: "timer") }
+                DynamicIslandExpandedRegion(.leading) { Label(context.state.label, systemImage: "timer").foregroundStyle(context.state.tint) }
                 DynamicIslandExpandedRegion(.trailing) { Countdown(state: context.state) }
                 DynamicIslandExpandedRegion(.bottom) { Text(context.state.running ? "World Focus" : "Paused") }
-            } compactLeading: { Image(systemName: "timer") }
+            } compactLeading: { Image(systemName: "timer").foregroundStyle(context.state.tint) }
               compactTrailing: { Countdown(state: context.state).frame(width: 55) }
-              minimal: { Image(systemName: "timer") }
+              minimal: { Image(systemName: "timer").foregroundStyle(context.state.tint) }
               .widgetURL(URL(string: "worldfocus://timer"))
         }
     }
@@ -39,7 +49,7 @@ struct FocusTimeline: TimelineProvider {
 struct FocusWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "FocusTimer", provider: FocusTimeline()) { entry in
-            VStack(alignment: .leading, spacing: 8) { Label(entry.state.label, systemImage: "timer").font(.headline); Countdown(state: entry.state).font(.title2); Text(entry.state.running ? "In progress" : "Open World Focus").font(.caption).foregroundStyle(.secondary) }.containerBackground(.fill.tertiary, for: .widget).widgetURL(URL(string: "worldfocus://timer"))
+            VStack(alignment: .leading, spacing: 8) { Label(entry.state.label, systemImage: "timer").font(.headline).foregroundStyle(entry.state.tint); Countdown(state: entry.state).font(.title2); Text(entry.state.running ? "In progress" : "Open World Focus").font(.caption).foregroundStyle(.secondary) }.containerBackground(.fill.tertiary, for: .widget).widgetURL(URL(string: "worldfocus://timer"))
         }.configurationDisplayName("World Focus").description("Your current focus session.").supportedFamilies([.systemSmall, .accessoryRectangular])
     }
 }

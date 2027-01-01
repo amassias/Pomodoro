@@ -38,7 +38,8 @@ const ReflectionDialog = ({ reflection, onClose }) => {
 
   return (
     <div className="reflection-overlay" onClick={onClose}>
-      <form ref={reflectionRef} className="reflection-modal glass-panel" onSubmit={saveReflection} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reflection-title">
+      <div ref={reflectionRef} className="reflection-modal glass-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reflection-title">
+      <form onSubmit={saveReflection}>
         <h2 id="reflection-title">Close your focus session</h2>
         <p>{reflection.taskName ? `How did “${reflection.taskName}” go?` : 'A few seconds of reflection makes your reports useful.'}</p>
         <label>Result<select value={reflectionResult} onChange={(event) => setReflectionResult(event.target.value)}><option value="completed">Completed</option><option value="partial">Partly completed</option><option value="blocked">Blocked</option></select></label>
@@ -47,6 +48,7 @@ const ReflectionDialog = ({ reflection, onClose }) => {
         <label>Notes<textarea value={reflectionNotes} onChange={(event) => setReflectionNotes(event.target.value)} placeholder="What helped? What got in the way?" /></label>
         <div><button type="button" onClick={onClose}>Skip</button><button type="submit">Save reflection</button></div>
       </form>
+      </div>
     </div>
   );
 };

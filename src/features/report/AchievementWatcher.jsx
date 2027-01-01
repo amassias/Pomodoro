@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { getUnlockedAchievements } from '../../lib/achievements';
+import Icon from '../../components/ui/Icon';
+import { getAchievementIcon, getUnlockedAchievements } from '../../lib/achievements';
 import { useToast } from '../../hooks/useToast.js';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
 
@@ -32,8 +33,8 @@ const AchievementWatcher = () => {
     // Fire a toast for each new achievement
     newlyUnlocked.forEach((achievement) => {
       toast({
-        message: `${achievement.title} — ${achievement.description}`,
-        icon: achievement.icon,
+        message: `${achievement.title}: ${achievement.description}`,
+        icon: <Icon name={getAchievementIcon(achievement)} size={20} />,
         type: 'achievement',
         duration: 6000,
       });

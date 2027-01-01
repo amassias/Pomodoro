@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
+import Icon from '../../components/ui/Icon';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 
 const AuthMenu = () => {
@@ -138,7 +139,7 @@ const AuthMenu = () => {
         <div ref={authPopoverRef} className="auth-popover glass-panel" role="dialog" aria-modal="true" aria-label="Authentication">
           <div className="auth-popover-header">
             <div className="auth-title">{user ? 'Account' : 'Sign in'}</div>
-            <button className="auth-close" onClick={() => setShowAuth(false)} aria-label="Close">×</button>
+            <button className="close-btn" onClick={() => setShowAuth(false)} aria-label="Close"><Icon name="close" /></button>
           </div>
 
           {authLoading ? (
@@ -153,40 +154,23 @@ const AuthMenu = () => {
             </>
           ) : (
             <>
-              <div className="auth-benefits">
-                <div className="auth-benefits-title">✨ Why create an account?</div>
-                <ul className="auth-benefits-list">
-                  <li>🔄 Sync your data across all devices</li>
-                  <li>💾 Never lose your progress or stats</li>
-                  <li>📊 Access your reports anywhere</li>
-                </ul>
-              </div>
+              <ul className="auth-benefits">
+                <li><Icon name="sync" /> Sync your tasks and timer settings</li>
+                <li><Icon name="chart" /> Find your focus history on any device</li>
+              </ul>
 
-              <div className="auth-fields">
-                <input
-                  type="email"
-                  placeholder="Email"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  autoComplete="email"
-                />
-                <input
-                  type="password"
-                  placeholder="Password"
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  autoComplete="current-password"
-                />
-              </div>
-
-              <div className="auth-actions">
-                <button className="auth-primary" disabled={authBusy} onClick={handleEmailSignIn}>
-                  {authBusy ? 'Please wait…' : 'Sign in'}
-                </button>
-                <button className="auth-secondary" disabled={authBusy} onClick={handleEmailSignUp}>
-                  Sign up
-                </button>
-              </div>
+              <form onSubmit={(event) => { event.preventDefault(); handleEmailSignIn(); }}>
+                <label className="auth-field">Email
+                  <input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} autoComplete="email" />
+                </label>
+                <label className="auth-field">Password
+                  <input type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} autoComplete="current-password" />
+                </label>
+                <div className="auth-actions">
+                  <button type="submit" className="auth-primary" disabled={authBusy}>{authBusy ? 'Please wait…' : 'Sign in'}</button>
+                  <button type="button" className="auth-secondary" disabled={authBusy} onClick={handleEmailSignUp}>Sign up</button>
+                </div>
+              </form>
 
               <div className="auth-divider"><span>or</span></div>
 
@@ -200,7 +184,7 @@ const AuthMenu = () => {
                   title="Continue with GitHub"
                 >
                   <img className="auth-provider-logo auth-provider-logo--github" src="/logos/github.png" alt="" aria-hidden="true" />
-                  <span className="sr-only">Continue with GitHub</span>
+                  GitHub
                 </button>
                 <button
                   type="button"
@@ -211,13 +195,13 @@ const AuthMenu = () => {
                   title="Continue with Google"
                 >
                   <img className="auth-provider-logo" src="/logos/google.png" alt="" aria-hidden="true" />
-                  <span className="sr-only">Continue with Google</span>
+                  Google
                 </button>
               </div>
             </>
           )}
 
-          {authError ? <div className="auth-error">{authError}</div> : null}
+          {authError ? <div className="auth-error" role="alert">{authError}</div> : null}
         </div>
       )}
     </>

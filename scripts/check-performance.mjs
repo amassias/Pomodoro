@@ -9,6 +9,7 @@ const budgets = {
   '.css': { file: 30 * 1024, gzip: 10 * 1024 },
   '.jpg': { file: 450 * 1024 },
   '.png': { file: 450 * 1024 },
+  '.webp': { file: 450 * 1024 },
 };
 
 const files = [];

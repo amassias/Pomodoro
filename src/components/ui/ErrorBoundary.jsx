@@ -39,17 +39,15 @@ export default class ErrorBoundary extends React.Component {
           </button>
           <style>{`
             .primary-btn {
-              background: #fff;
-              color: #000;
-              padding: 1rem 3rem;
+              background: #ff716b;
+              color: #1a0807;
+              padding: 0.9rem 2rem;
               border-radius: 99px;
               font-weight: 600;
-              letter-spacing: 2px;
               font-size: 1rem;
             }
             .primary-btn:hover {
-              transform: scale(1.05);
-              box-shadow: 0 0 20px rgba(255,255,255,0.4);
+              background: #ff837d;
             }
           `}</style>
         </div>

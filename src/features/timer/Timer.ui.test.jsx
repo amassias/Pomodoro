@@ -132,3 +132,46 @@ it('completes successive phases when following a host', () => {
   act(()=>vi.advanceTimersByTime(60_001));
   expect(view.container.textContent).toContain('Short break paused');
 });
+
+it('counts a session once when start is pressed before the break loads', () => {
+  const complete = vi.fn();
+  window.addEventListener('pomodoroCompleted', complete);
+  try {
+    render(<Timer settings={{ ...settings, focusDuration: 1, alarmRepeat: 0 }} updateSettings={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));
+    act(() => vi.advanceTimersByTime(60_000));
+    fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));
+    act(() => vi.advanceTimersByTime(200));
+    expect(complete).toHaveBeenCalledTimes(1);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getByRole('button', { name: 'Start break' })).toBeTruthy();
+  } finally { window.removeEventListener('pomodoroCompleted', complete); }
+});
+
+it('dates a recovered session by its deadline and keeps timers separate per account', () => {
+  const complete = vi.fn();
+  window.addEventListener('pomodoroCompleted', complete);
+  try {
+    const endAt = Date.now() - 2 * 86_400_000;
+    localStorage.setItem('user:a:pomodoro-active-session-v1', JSON.stringify({ mode: 'focus', isActive: true, endAt, durationMs: 60_000 }));
+    const other = render(<Timer userId="b" settings={{ ...settings, alarmRepeat: 0 }} updateSettings={vi.fn()} />);
+    act(() => vi.advanceTimersByTime(1001));
+    expect(complete).not.toHaveBeenCalled();
+    other.unmount();
+    render(<Timer userId="a" settings={{ ...settings, alarmRepeat: 0 }} updateSettings={vi.fn()} />);
+    act(() => vi.advanceTimersByTime(1001));
+    expect(complete.mock.calls[0][0].detail.endedAt).toBe(endAt);
+  } finally { window.removeEventListener('pomodoroCompleted', complete); }
+});
+
+it('credits a room guest for the time they followed the host', () => {
+  shared.roomId = 'guest-credit';
+  shared.remoteTimerState = { mode: 'focus', isActive: true, endAt: Date.now() + 120_000, remainingMs: 120_000, durationMs: 1_500_000 };
+  const complete = vi.fn();
+  window.addEventListener('pomodoroCompleted', complete);
+  try {
+    render(<Timer settings={{ ...settings, alarmRepeat: 0 }} updateSettings={vi.fn()} />);
+    act(() => vi.advanceTimersByTime(120_100));
+    expect(complete.mock.calls[0][0].detail.duration).toBe(2);
+  } finally { window.removeEventListener('pomodoroCompleted', complete); }
+});

@@ -14,9 +14,9 @@ Run `npm run performance:check` after dependency or UI changes. The command buil
 
 ## Current baseline
 
-The July 2026 P0 build passes all limits. The heaviest JavaScript files are the split application entry and vendor chunks; the Lofi artwork is the largest raster asset at approximately 402 kB. YouTube and the radio stream remain third-party media and load independently from the JavaScript bundle.
+The January 2027 build passes all limits, WebP images included. YouTube video and radio remain third-party media and load independently from the JavaScript bundle.
 
-Runtime resource timings are aggregated per provider (`youtube`, `supabase`, `spotify`, and `lofi-radio`) in the session-scoped `world-focus-third-party-performance` entry. Each record tracks request count, cumulative duration and transferred bytes without retaining full URLs or user data.
+Runtime resource timings are aggregated per provider (`youtube`, `supabase`, `spotify`, and `lofi-radio`) in the session-scoped `world-focus-third-party-performance` entry. Each record tracks request count, cumulative duration and transferred bytes without retaining full URLs or user data. `lofi-radio` covers the lookup of the live broadcast; its audio is played by YouTube and counted under `youtube`.
 
 ## Follow-up target
 

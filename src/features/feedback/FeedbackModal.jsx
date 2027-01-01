@@ -1,3 +1,4 @@
+import Icon from '../../components/ui/Icon';
 import React, { useCallback, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
@@ -105,7 +106,7 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
       }
 
       setIsSubmitting(false);
-      toast({ message: 'Thanks! Your feedback has been sent.', icon: '✓', type: 'success' });
+      toast({ message: 'Thanks! Your feedback has been sent.', icon: <Icon name="check" size={20} />, type: 'success' });
       handleClose();
     } catch (err) {
       console.error('Feedback submission error:', err);
@@ -122,12 +123,12 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
         <div className="feedback-modal-header">
           <h2 id="feedback-title">Send feedback</h2>
           <button
-            className="feedback-modal-close"
+            className="close-btn"
             onClick={handleClose}
             title="Close"
             aria-label="Close feedback"
           >
-            ✕
+            <Icon name="close" />
           </button>
         </div>
 
@@ -363,7 +364,8 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -372,9 +374,10 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
           }
 
           .feedback-modal-content {
-            background: #1a1a1a;
-            border-radius: 12px;
-            padding: 2rem;
+            background: var(--glass-bg-strong);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.5rem 1.75rem;
             max-width: 500px;
             width: 100%;
             max-height: 90vh;
@@ -382,7 +385,8 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
             flex-direction: column;
             overflow: hidden;
             color: #fff;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+            box-shadow: var(--shadow-panel);
+            backdrop-filter: blur(var(--glass-blur));
           }
 
           .feedback-modal-header {
@@ -394,33 +398,9 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
 
           .feedback-modal-header h2 {
             margin: 0;
-            font-size: 1.5rem;
-            font-weight: 400;
-            letter-spacing: 1px;
-          }
-
-          .feedback-modal-close {
-            background: transparent;
-            border: none;
-            color: #aaa;
-            font-size: 1.5rem;
-            cursor: pointer;
-            padding: 0;
-            width: 32px;
-            height: 32px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: color 0.2s;
-          }
-
-          .feedback-modal-close:hover:not(:disabled) {
-            color: #fff;
-          }
-
-          .feedback-modal-close:disabled {
-            cursor: not-allowed;
-            opacity: 0.5;
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
           }
 
           .feedback-modal-content > .feedback-modal-header { flex: 0 0 auto; }
@@ -456,11 +436,11 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
             gap: 0.5rem;
           }
 
+          .form-group textarea::placeholder, .form-group input::placeholder { color: var(--text-secondary); }
           .form-group label,
           .form-group legend {
             font-size: 0.9rem;
             font-weight: 500;
-            letter-spacing: 0.5px;
             color: #fff;
           }
           .form-group legend + .radio-group { margin-top: 0.5rem; }
@@ -468,16 +448,17 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
           .radio-group {
             display: flex;
             flex-direction: column;
-            gap: 0.75rem;
+            gap: 0.15rem;
           }
 
           .radio-label {
             display: flex;
             align-items: center;
             gap: 0.75rem;
+            min-height: 36px;
             cursor: pointer;
             font-size: 0.95rem;
-            color: #ccc;
+            color: var(--text-secondary);
             transition: color 0.2s;
           }
 
@@ -485,8 +466,22 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
             color: #fff;
           }
 
-          .radio-label input[type='radio'] {
+          .form-group .radio-label input[type='radio'] {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            background: transparent;
             cursor: pointer;
+          }
+          .form-group .radio-label input[type='radio']:checked {
+            border-color: var(--accent-color);
+            background: radial-gradient(circle, var(--accent-color) 45%, transparent 50%);
+          }
+          .radio-label:has(input:checked) {
+            color: #fff;
           }
 
           .form-group select,
@@ -496,7 +491,7 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
             border: 1px solid rgba(255, 255, 255, 0.2);
             color: #fff;
             padding: 0.75rem;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 0.95rem;
             font-family: inherit;
             transition: border-color 0.2s, background-color 0.2s;
@@ -506,7 +501,7 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
           .form-group input:focus,
           .form-group textarea:focus {
             outline: none;
-            border-color: rgba(255, 107, 107, 0.6);
+            border-color: rgba(255, 113, 107, 0.6);
             background: rgba(255, 255, 255, 0.12);
           }
 
@@ -525,9 +520,9 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
           .feedback-error {
             background: rgba(255, 59, 48, 0.15);
             border: 1px solid rgba(255, 59, 48, 0.3);
-            color: #ff6b6b;
+            color: var(--accent-color);
             padding: 0.75rem;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 0.9rem;
           }
 
@@ -538,19 +533,15 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
             justify-content: flex-end;
             margin-top: 0;
             padding-top: 1rem;
-            background: #1a1a1a;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 1px solid var(--glass-border);
           }
 
           .btn {
-            padding: 0.75rem 1.5rem;
-            border: none;
-            border-radius: 6px;
-            font-size: 0.95rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            letter-spacing: 0.5px;
+            min-height: 44px;
+            padding: 0 1.4rem;
+            border-radius: 999px;
+            font-size: 0.92rem;
+            font-weight: 600;
           }
 
           .btn:disabled {
@@ -559,13 +550,12 @@ const FeedbackModal = ({ open, onClose, currentStreamId, currentStreamName }) =>
           }
 
           .btn-primary {
-            background: rgba(255, 107, 107, 0.9);
-            color: #fff;
+            background: var(--accent-color);
+            color: #1a0807;
           }
 
           .btn-primary:hover:not(:disabled) {
-            background: rgba(255, 107, 107, 1);
-            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+            background: #ff837d;
           }
 
           .btn-secondary {

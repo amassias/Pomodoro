@@ -4,13 +4,23 @@ import { requestNotificationPermission, showNotification } from '../../lib/notif
 import { emitFocusCompletion } from '../../lib/sessionEvents';
 import { getModeMinutes } from '../../lib/timer';
 import { clearTimerSession, readTimerSession, writeTimerSession } from '../../lib/timerSession';
+import { startBackgroundInterval } from '../../lib/backgroundInterval';
 import { useSharedSession } from '../../providers/SharedSessionProvider';
 import CalendarActions from '../calendar/CalendarActions';
 
-const Timer = ({ settings, updateSettings }) => {
+// A timer started before signing in follows the user into their account.
+const readInitialSession = (userId) => {
+  const options = { allowExpired: true };
+  const own = readTimerSession(undefined, Date.now(), { ...options, userId });
+  if (own || !userId) return own;
+  const guest = readTimerSession(undefined, Date.now(), options);
+  return guest?.isActive ? guest : null;
+};
+
+const Timer = ({ settings, updateSettings, userId = null }) => {
   const { roomId, isHost, remoteTimerState, publishTimerState, sendRoomEvent } = useSharedSession();
   const sharedLocked = Boolean(roomId && !isHost);
-  const [initialSession] = useState(() => readTimerSession(undefined, Date.now(), { allowExpired: true }));
+  const [initialSession] = useState(() => readInitialSession(userId));
   const initialRemainingMs = initialSession?.remainingMs ?? getModeMinutes('focus', settings) * 60 * 1000;
   const initialTotalSeconds = Math.ceil(initialRemainingMs / 1000);
   const [minutes, setMinutes] = useState(() => Math.floor(initialTotalSeconds / 60));
@@ -30,11 +40,29 @@ const Timer = ({ settings, updateSettings }) => {
   const configuredMinutesRef = useRef(getModeMinutes(initialSession?.mode ?? 'focus', settings));
   const lastSharedActivityRef = useRef(null);
   const durationMsRef = useRef(initialSession?.durationMs ?? getModeMinutes(initialSession?.mode ?? 'focus', settings) * 60 * 1000);
+  const [durationMs, setDurationMs] = useState(() => initialSession?.durationMs ?? getModeMinutes(initialSession?.mode ?? 'focus', settings) * 60 * 1000);
   const transitionRef = useRef(null);
   const completionHandledRef = useRef(false);
+  const followedSinceRef = useRef(null);
   const sharedLockedRef = useRef(sharedLocked);
   useEffect(() => { sharedLockedRef.current = sharedLocked; }, [sharedLocked]);
   useEffect(() => () => clearTimeout(transitionRef.current), []);
+
+  useEffect(() => { if (userId) clearTimerSession(); }, [userId]);
+
+  // Put the timer at the start of a phase, stopped. This also cancels a pending transition.
+  const loadPhase = useCallback((nextMode, mins) => {
+    clearTimeout(transitionRef.current);
+    completionHandledRef.current = false;
+    durationMsRef.current = mins * 60 * 1000;
+    remainingMsRef.current = mins * 60 * 1000;
+    endAtRef.current = null;
+    setDurationMs(mins * 60 * 1000);
+    setMode(nextMode);
+    setIsActive(false);
+    setMinutes(mins);
+    setSeconds(0);
+  }, []);
 
   // Keep refs in sync with state/props
   useEffect(() => {
@@ -83,7 +111,8 @@ const Timer = ({ settings, updateSettings }) => {
 
   // Keep timing side effects outside React state updaters (which may run twice).
   const toggleTimer = useCallback(() => {
-    if (sharedLocked) return;
+    // A finished phase is waiting for its transition; starting it again would count it twice.
+    if (sharedLocked || (!isActive && remainingMsRef.current <= 0)) return;
     playClickSound();
     // Ask for notification permission once on first start
     if (!notifPermissionRequested.current) {
@@ -104,21 +133,15 @@ const Timer = ({ settings, updateSettings }) => {
   // Stable reset callback using refs to access current mode/settings
   const resetTimer = useCallback(() => {
     if (sharedLocked) return;
-    clearTimeout(transitionRef.current);
-    completionHandledRef.current = false;
-    setIsActive(false);
-    const mins = getModeMinutes(modeRef.current, settingsRef.current);
-    durationMsRef.current = mins * 60 * 1000;
-    remainingMsRef.current = mins * 60 * 1000;
-    endAtRef.current = null;
-    setMinutes(mins);
-    setSeconds(0);
-    clearTimerSession();
-  }, [sharedLocked]);
+    loadPhase(modeRef.current, getModeMinutes(modeRef.current, settingsRef.current));
+    clearTimerSession(undefined, userId);
+  }, [sharedLocked, loadPhase, userId]);
 
   const addFiveMinutes = () => {
+    if (remainingMsRef.current <= 0) return;
     const extra = 5 * 60 * 1000;
     durationMsRef.current += extra;
+    setDurationMs(durationMsRef.current);
     remainingMsRef.current += extra;
     if (isActive && endAtRef.current) endAtRef.current += extra;
     const totalSeconds = Math.ceil(remainingMsRef.current / 1000);
@@ -162,6 +185,7 @@ const Timer = ({ settings, updateSettings }) => {
     durationMsRef.current = mins * 60 * 1000;
     remainingMsRef.current = mins * 60 * 1000;
     const timeoutId = setTimeout(() => {
+      setDurationMs(mins * 60 * 1000);
       setMinutes(mins);
       setSeconds(0);
     }, 0);
@@ -176,8 +200,8 @@ const Timer = ({ settings, updateSettings }) => {
       remainingMs: remainingMsRef.current,
       durationMs: durationMsRef.current,
       completedFocusSessions: pomodorosCompletedRef.current,
-    });
-  }, [mode, isActive, minutes, seconds]);
+    }, undefined, userId);
+  }, [mode, isActive, minutes, seconds, userId]);
 
   useEffect(() => {
     if (!roomId || !isHost) return;
@@ -204,11 +228,16 @@ const Timer = ({ settings, updateSettings }) => {
       if (remoteTimerState.isActive && remaining > 0 && (remoteTimerState.endAt !== endAtRef.current || remoteTimerState.mode !== modeRef.current)) {
         completionHandledRef.current = false;
       }
+      if (remoteTimerState.mode !== 'focus') followedSinceRef.current = null;
+      else if (remoteTimerState.isActive && remaining > 0) followedSinceRef.current ??= Date.now();
       setMode(remoteTimerState.mode);
       setIsActive(Boolean(remoteTimerState.isActive && remaining > 0));
       endAtRef.current = remoteTimerState.isActive ? remoteTimerState.endAt : null;
       remainingMsRef.current = remaining;
-      if (Number.isFinite(remoteTimerState.durationMs) && remoteTimerState.durationMs > 0) durationMsRef.current = remoteTimerState.durationMs;
+      if (Number.isFinite(remoteTimerState.durationMs) && remoteTimerState.durationMs > 0) {
+        durationMsRef.current = remoteTimerState.durationMs;
+        setDurationMs(remoteTimerState.durationMs);
+      }
       if (Number.isInteger(remoteTimerState.completedFocusSessions) && remoteTimerState.completedFocusSessions >= 0) pomodorosCompletedRef.current = remoteTimerState.completedFocusSessions;
       setMinutes(Math.floor(totalSeconds / 60));
       setSeconds(totalSeconds % 60);
@@ -217,7 +246,7 @@ const Timer = ({ settings, updateSettings }) => {
   }, [remoteTimerState, sharedLocked]);
 
   // Helper to handle timer completion
-  const handleTimerComplete = useCallback(() => {
+  const handleTimerComplete = useCallback((endedAt = Date.now()) => {
     const currentSettings = settingsRef.current;
     let alarmFinished = false;
 
@@ -278,8 +307,13 @@ const Timer = ({ settings, updateSettings }) => {
     }
 
     // Emit pomodoro completion event
-    if (modeRef.current === 'focus' && !sharedLockedRef.current) {
-      emitFocusCompletion({ duration: durationMsRef.current / 60_000, sessionId: crypto.randomUUID() });
+    if (modeRef.current === 'focus') {
+      // Guests are credited for the part of the host's session they were present for.
+      const attendedMs = sharedLockedRef.current && followedSinceRef.current
+        ? Math.min(durationMsRef.current, Math.max(60_000, endedAt - followedSinceRef.current))
+        : durationMsRef.current;
+      followedSinceRef.current = null;
+      emitFocusCompletion({ duration: Math.round(attendedMs / 60_000), sessionId: crypto.randomUUID(), endedAt });
     }
 
     // Guests follow host transitions; local controls cancel this delayed action.
@@ -288,38 +322,16 @@ const Timer = ({ settings, updateSettings }) => {
       const currentMode = modeRef.current;
       const latestSettings = settingsRef.current;
       
-      if (currentMode === 'focus') {
-        pomodorosCompletedRef.current += 1;
-        const nextMode = pomodorosCompletedRef.current % 4 === 0 ? 'longBreak' : 'shortBreak';
-        const nextMins = getModeMinutes(nextMode, latestSettings);
-
-        setMode(nextMode);
-        durationMsRef.current = nextMins * 60 * 1000;
-        completionHandledRef.current = false;
-        remainingMsRef.current = nextMins * 60 * 1000;
-        setMinutes(nextMins);
-        setSeconds(0);
-
-        if (latestSettings.autoStartBreaks) {
-          endAtRef.current = Date.now() + remainingMsRef.current;
-          setIsActive(true);
-        }
-      } else {
-        const nextMins = getModeMinutes('focus', latestSettings);
-        setMode('focus');
-        durationMsRef.current = nextMins * 60 * 1000;
-        completionHandledRef.current = false;
-        remainingMsRef.current = nextMins * 60 * 1000;
-        setMinutes(nextMins);
-        setSeconds(0);
-        
-        if (latestSettings.autoStartPomodoros) {
-          endAtRef.current = Date.now() + remainingMsRef.current;
-          setIsActive(true);
-        }
+      const finishedFocus = currentMode === 'focus';
+      if (finishedFocus) pomodorosCompletedRef.current += 1;
+      const nextMode = !finishedFocus ? 'focus' : pomodorosCompletedRef.current % 4 === 0 ? 'longBreak' : 'shortBreak';
+      loadPhase(nextMode, getModeMinutes(nextMode, latestSettings));
+      if (finishedFocus ? latestSettings.autoStartBreaks : latestSettings.autoStartPomodoros) {
+        endAtRef.current = Date.now() + remainingMsRef.current;
+        setIsActive(true);
       }
     }, 1000);
-  }, []);
+  }, [loadPhase]);
 
   useEffect(() => {
     if (!initialSession?.isActive || initialRemainingMs > 0) return;
@@ -327,7 +339,7 @@ const Timer = ({ settings, updateSettings }) => {
     const timeout = setTimeout(() => {
       if (completionHandledRef.current) return;
       completionHandledRef.current = true;
-      handleTimerComplete();
+      handleTimerComplete(initialSession.endAt);
     }, 0);
     return () => clearTimeout(timeout);
   }, [initialSession, initialRemainingMs, handleTimerComplete]);
@@ -380,48 +392,30 @@ const Timer = ({ settings, updateSettings }) => {
       // Timer completed
       if (remaining <= 0 && !completionHandledRef.current) {
         completionHandledRef.current = true;
+        const endedAt = endAtRef.current;
         setIsActive(false);
         endAtRef.current = null;
         setMinutes(0);
         setSeconds(0);
-        handleTimerComplete();
+        handleTimerComplete(endedAt);
       }
     };
 
     // Run immediately, then every 100ms for accuracy
     tick();
-    const interval = setInterval(tick, 100);
-
-    return () => clearInterval(interval);
+    return startBackgroundInterval(tick, 100);
   }, [isActive, handleTimerComplete]);
 
 
 
   const setTimerMode = (newMode) => {
-    clearTimeout(transitionRef.current);
-    completionHandledRef.current = false;
-    setMode(newMode);
-    setIsActive(false);
-    const mins = getModeMinutes(newMode, settings);
-    durationMsRef.current = mins * 60 * 1000;
-    remainingMsRef.current = mins * 60 * 1000;
-    endAtRef.current = null;
-    setMinutes(mins);
-    setSeconds(0);
-    clearTimerSession();
+    loadPhase(newMode, getModeMinutes(newMode, settings));
+    clearTimerSession(undefined, userId);
   };
 
   const applyPreset = (focusDuration, shortBreakDuration, longBreakDuration) => {
-    clearTimeout(transitionRef.current);
-    completionHandledRef.current = false;
     updateSettings(prev => ({ ...prev, focusDuration, shortBreakDuration, longBreakDuration }));
-    setMode('focus');
-    setIsActive(false);
-    durationMsRef.current = focusDuration * 60 * 1000;
-    remainingMsRef.current = focusDuration * 60 * 1000;
-    endAtRef.current = null;
-    setMinutes(focusDuration);
-    setSeconds(0);
+    loadPhase('focus', focusDuration);
   };
 
   const toggleFullscreen = async () => {
@@ -433,6 +427,8 @@ const Timer = ({ settings, updateSettings }) => {
     }
   };
 
+  const elapsed = Math.min(1, Math.max(0, 1 - ((minutes * 60 + seconds) * 1000) / durationMs));
+
   return (
     <div id="focus-timer" className={`timer-container glass-panel ${mode !== 'focus' ? `break-mode ${mode === 'longBreak' ? 'long-break' : 'short-break'}` : 'focus-mode'}`}>
       <div className="timer-heading" aria-live="polite">
@@ -442,9 +438,10 @@ const Timer = ({ settings, updateSettings }) => {
           ? (isActive ? 'Focus in progress' : 'Ready when you are')
           : `${mode === 'longBreak' ? 'Long' : 'Short'} break ${isActive ? 'in progress' : 'paused'}`}</span>
       </div>
-      <div className="timer-modes">
+      <div className="timer-modes" role="group" aria-label="Timer mode">
         <button
           className={mode === 'focus' ? 'active' : ''}
+          aria-pressed={mode === 'focus'}
           onClick={() => setTimerMode('focus')}
           disabled={sharedLocked}
         >
@@ -452,6 +449,7 @@ const Timer = ({ settings, updateSettings }) => {
         </button>
         <button
           className={mode === 'shortBreak' ? 'active' : ''}
+          aria-pressed={mode === 'shortBreak'}
           onClick={() => setTimerMode('shortBreak')}
           disabled={sharedLocked}
         >
@@ -459,6 +457,7 @@ const Timer = ({ settings, updateSettings }) => {
         </button>
         <button
           className={mode === 'longBreak' ? 'active' : ''}
+          aria-pressed={mode === 'longBreak'}
           onClick={() => setTimerMode('longBreak')}
           disabled={sharedLocked}
         >
@@ -506,6 +505,7 @@ const Timer = ({ settings, updateSettings }) => {
       <div className="time-display">
         {String(Math.max(0, Number(minutes) || 0)).padStart(2, '0')}:{String(Math.max(0, Number(seconds) || 0)).padStart(2, '0')}
       </div>
+      <div className="timer-progress" aria-hidden="true"><span style={{ transform: `scaleX(${elapsed})` }} /></div>
       <p className="timer-caption">{sharedLocked ? 'Following the host timer.' : mode === 'focus' ? 'Protect this time. One thing at a time.' : 'Step away and let your attention reset.'}</p>
 
       <div className="timer-controls">
@@ -543,13 +543,17 @@ const Timer = ({ settings, updateSettings }) => {
           border-color: rgba(151, 137, 255, 0.42);
         }
         .timer-heading { display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); font-size: 0.75rem; letter-spacing: 0.04em; }
-        .phase-badge { padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(84, 224, 196, 0.16); color: #8af3dd; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; }
+        .phase-badge { padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(84, 224, 196, 0.16); color: #8af3dd; font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; }
         .long-break .phase-badge { background: rgba(151, 137, 255, 0.18); color: #c6bdff; }
         .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
         .status-dot.active { background: var(--success-color); box-shadow: 0 0 12px var(--success-color); }
         .break-mode .status-dot.active { background: #54e0c4; box-shadow: 0 0 12px #54e0c4; }
         .long-break .status-dot.active { background: #9789ff; box-shadow: 0 0 12px #9789ff; }
-        .timer-caption { margin: -0.6rem 0 0; color: var(--text-muted); font-size: 0.78rem; text-align: center; }
+        .timer-progress { width: min(100%, 17rem); height: 3px; margin-top: -0.2rem; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,0.12); }
+        .timer-progress span { display: block; height: 100%; border-radius: inherit; background: var(--accent-color); transform-origin: left; transition: transform 1s linear; }
+        .break-mode .timer-progress span { background: #54e0c4; }
+        .long-break .timer-progress span { background: #a99eff; }
+        .timer-caption { margin: -0.4rem 0 0; color: var(--text-muted); font-size: 0.78rem; text-align: center; }
         .timer-modes {
           display: flex;
           gap: 0.25rem;
@@ -586,15 +590,14 @@ const Timer = ({ settings, updateSettings }) => {
           transform: translateY(0);
           pointer-events: auto;
         }
-        .session-option-grid { min-height: 0; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 0.6rem 1.25rem; padding-top: 0.75rem; }
-        .option-row { display: grid; gap: 0.3rem; justify-items: center; }
-        .option-row-label { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.14em; }
-        .timer-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
-        .timer-tools button { padding: 0.35rem 0.55rem; min-height: 36px; border-radius: 999px; background: transparent; color: var(--text-muted); font-size: 0.72rem; line-height: 1.2; border: 1px solid rgba(255,255,255,0.08); }
-        .timer-tools button:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
-        .calendar-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
-        .calendar-actions a, .calendar-actions button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0.35rem 0.55rem; border-radius: 999px; background: rgba(255,255,255,0.04); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.08); text-decoration: none; font-size: 0.72rem; line-height: 1.2; }
-        .calendar-actions a:hover, .calendar-actions button:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+        .session-option-grid { min-height: 0; overflow: hidden; display: grid; gap: 0.75rem; width: min(100%, 24rem); margin: 0 auto; text-align: left; }
+        .session-options.is-open .session-option-grid { padding: 0.75rem 4px 4px; }
+        .option-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.5rem; align-items: start; }
+        .option-row-label { color: var(--text-secondary); font-size: 0.8rem; line-height: 36px; }
+        .timer-tools, .calendar-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+        .timer-tools button, .calendar-actions a, .calendar-actions > button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0.35rem 0.75rem; border: 1px solid var(--glass-border); border-radius: 999px; background: rgba(255,255,255,0.04); color: var(--text-secondary); text-decoration: none; font-size: 0.78rem; line-height: 1.2; }
+        .timer-tools button:hover, .calendar-actions a:hover, .calendar-actions > button:hover { color: #fff; border-color: rgba(255,255,255,0.24); }
+        @media (max-width: 420px) { .option-row { grid-template-columns: 1fr; gap: 0.15rem; } .option-row-label { line-height: 1.6; } }
         .time-display {
           font-size: clamp(4.5rem, 9vw, 7rem);
           font-weight: 300;
@@ -610,12 +613,10 @@ const Timer = ({ settings, updateSettings }) => {
         .session-options { width: 100%; text-align: center; }
         .session-options-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; cursor: pointer; color: var(--text-secondary); background: transparent; border: 0; min-height: 36px; font-size: 0.8rem; padding: 0.5rem; border-radius: 8px; }
         .session-options-toggle:hover { color: #fff; }
-        .session-options-toggle:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 3px; }
         .session-options-caret { width: 0; height: 0; border-top: 0.28rem solid transparent; border-bottom: 0.28rem solid transparent; border-left: 0.36rem solid currentColor; transform-origin: 35% 50%; transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
         .session-options.is-open .session-options-caret { transform: rotate(90deg); }
-        .session-options .timer-tools button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 0.75rem; }
-        .session-tools { display: flex; gap: 0.55rem; margin-top: -0.8rem; }
-        .session-tools button { background: transparent; color: var(--text-muted); border-bottom: 1px solid rgba(255,255,255,0.2); padding: 0.2rem; font-size: 0.72rem; }
+        .session-tools { display: flex; gap: 0.55rem; margin: -0.8rem 0 -0.4rem; }
+        .session-tools button { background: transparent; color: var(--text-muted); min-height: 36px; padding: 0.4rem 0.6rem; border-radius: 8px; text-decoration: underline; text-decoration-color: rgba(255,255,255,0.3); text-underline-offset: 4px; font-size: 0.75rem; }
         .session-tools button:hover { color: #fff; }
         .primary-btn {
           background: var(--accent-color);
@@ -629,12 +630,17 @@ const Timer = ({ settings, updateSettings }) => {
         .break-mode .primary-btn { background: #54e0c4; color: #062d2c; }
         .long-break .primary-btn { background: #a99eff; color: #181535; }
         .primary-btn:hover {
-          transform: scale(1.05);
+          transform: translateY(-1px);
+          background: #ff837d;
           box-shadow: 0 12px 30px rgba(255,113,107,0.24);
         }
+        .break-mode .primary-btn:hover { background: #74ecd4; box-shadow: 0 12px 30px rgba(84,224,196,0.2); }
+        .long-break .primary-btn:hover { background: #bbb2ff; box-shadow: 0 12px 30px rgba(151,137,255,0.22); }
+        .primary-btn:active { transform: scale(0.98); }
         .reset-btn {
           background: transparent;
-          color: rgba(255, 255, 255, 0.5);
+          color: var(--text-secondary);
+          min-height: 44px;
           padding: 0 1rem;
           border: none;
           font-weight: 600;
@@ -671,7 +677,6 @@ const Timer = ({ settings, updateSettings }) => {
           .primary-btn {
             flex: 1;
             padding: 0.9rem 1rem;
-            letter-spacing: 1px;
           }
         }
 

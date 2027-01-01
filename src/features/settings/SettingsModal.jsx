@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
+import Icon from '../../components/ui/Icon';
 import { ALARM_SOUNDS, TICKING_SOUNDS } from '../../lib/sounds';
+import { useAskDialog } from '../../components/ui/useAskDialog';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useSoundPreview } from './useSoundPreview';
 import MusicProviderSettings from './MusicProviderSettings';
@@ -8,6 +10,7 @@ import './SettingsModal.css';
 
 const SettingsModal = ({ settings, updateSettings, onClose, onRestartTour }) => {
     const modalContentRef = useRef(null);
+    const { ask, askDialog } = useAskDialog();
 
     const { playPreviewAudio, stopPreviewAudio } = useSoundPreview();
 
@@ -98,9 +101,9 @@ const SettingsModal = ({ settings, updateSettings, onClose, onRestartTour }) => 
             <div ref={modalContentRef} className="modal-content glass-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
                 <div className="modal-header">
                     <h2 id="settings-title">Settings</h2>
-                    <button className="close-btn" onClick={handleClose} aria-label="Close settings">×</button>
+                    <button className="close-btn" onClick={handleClose} aria-label="Close settings"><Icon name="close" /></button>
                 </div>
-                <div className="modal-body delight-numbered">
+                <div className="modal-body">
 
                 <div className="setting-group">
                     <h3>Auto start</h3>
@@ -187,15 +190,15 @@ const SettingsModal = ({ settings, updateSettings, onClose, onRestartTour }) => 
                 </div>
                 <div className="setting-group">
                     <h3>Custom presets</h3>
-                    <button className="tutorial-btn" onClick={() => {
-                        const name = window.prompt('Preset name');
-                        if (!name?.trim()) return;
-                        const preset = { id: crypto.randomUUID(), name: name.trim().slice(0, 24), focusDuration: Number(durationDrafts.focusDuration) || 25, shortBreakDuration: Number(durationDrafts.shortBreakDuration) || 5, longBreakDuration: Number(durationDrafts.longBreakDuration) || 15 };
-                        updateSettings({ ...settings, customPresets: [...(Array.isArray(settings.customPresets) ? settings.customPresets : []), preset].slice(-6) });
+                    <button className="tutorial-btn" onClick={async () => {
+                        const name = await ask({ title: 'Save these durations', input: { label: 'Preset name', maxLength: 24 }, confirmLabel: 'Save' });
+                        if (!name) return;
+                        const preset = { id: crypto.randomUUID(), name, focusDuration: Number(durationDrafts.focusDuration) || 25, shortBreakDuration: Number(durationDrafts.shortBreakDuration) || 5, longBreakDuration: Number(durationDrafts.longBreakDuration) || 15 };
+                        updateSettings(prev => ({ ...prev, customPresets: [...(Array.isArray(prev.customPresets) ? prev.customPresets : []), preset].slice(-6) }));
                     }}>Save current durations</button>
                     <div className="preset-list">
                         {(Array.isArray(settings.customPresets) ? settings.customPresets : []).map(preset => (
-                            <div key={preset.id}><span>{preset.name} · {preset.focusDuration}/{preset.shortBreakDuration}/{preset.longBreakDuration}</span><button aria-label={`Delete ${preset.name}`} onClick={() => updateSettings({ ...settings, customPresets: settings.customPresets.filter(item => item.id !== preset.id) })}>×</button></div>
+                            <div key={preset.id}><span>{preset.name} · {preset.focusDuration}/{preset.shortBreakDuration}/{preset.longBreakDuration}</span><button aria-label={`Delete ${preset.name}`} onClick={() => updateSettings({ ...settings, customPresets: settings.customPresets.filter(item => item.id !== preset.id) })}><Icon name="close" size={16} /></button></div>
                         ))}
                     </div>
                 </div>
@@ -260,6 +263,7 @@ const SettingsModal = ({ settings, updateSettings, onClose, onRestartTour }) => 
                 </div>
                 </div>
             </div>
+            {askDialog}
         </div>
     );
 };
