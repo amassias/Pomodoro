@@ -246,7 +246,7 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
     <>
       <footer className={`bottom-bar glass-panel location-menu-compact location-menu-low location-menu-curtain ${isExpanded || isMenuRendered ? 'expanded' : ''}`}>
         <button type="button" className="footer-header" aria-expanded={isExpanded} aria-controls={isMenuRendered ? 'location-options' : undefined} onClick={toggleExpandedMenu}>
-          <p className="location-text">{isLoading ? 'Loading locations…' : currentCity && currentCityName ? `Studying in ${currentCityName}` : error ? 'Unable to load locations' : 'No available locations'}</p>
+          <p className="location-text">{isLoading ? 'Loading locations…' : currentCity && currentCityName ? `Studying ${cities?.[currentCity]?.category === 'Focus' ? 'with' : 'in'} ${currentCityName}` : error ? 'Unable to load locations' : 'No available locations'}</p>
           <span className="chevron"><Icon name="chevron-up" /></span>
         </button>
         {isMenuRendered && (

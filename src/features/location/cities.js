@@ -11,6 +11,9 @@ export const CITIES = {
   seoul_hongdae: { name: 'Seoul (Hongdae)', id: 'XoSWz6DyN-8', category: 'Urban Night' },
   seoul_hangang: { name: 'Seoul (Hangang)', id: 'RVvYQghFCXk', category: 'Urban Night' },
   hongkong: { name: 'Hong Kong (The Peak)', id: '9XTwQdsWyZY', category: 'Urban Night' },
+  taipei: { name: 'Taipei (Xiangshan)', id: 'z_fY1pj1VBw', category: 'Urban Night' },
+  bangkok: { name: 'Bangkok (Sukhumvit)', id: 'UemFRPrl1hk', category: 'Urban Night' },
+  sydney: { name: 'Sydney (Harbour)', id: '5uZa3-RMFos', category: 'Urban Night' },
 
   // Urban Day
   atlantic_city: { name: 'Atlantic City (Boardwalk)', id: 'xtd0FFERLUo', category: 'Urban Day' },
@@ -23,6 +26,11 @@ export const CITIES = {
   amsterdam: { name: 'Amsterdam (Dam Square)', id: 'Gd9d4q6WvUY', category: 'Urban Day' },
   jackson: { name: 'Jackson Hole', id: 'JVknJ-Ui8xQ', category: 'Urban Day' },
   corfu: { name: 'Corfu (Arillas)', id: 'CcnlJI_UXyM', category: 'Urban Day' },
+  dublin: { name: 'Dublin (Temple Bar)', id: '3nyPER2kzqk', category: 'Urban Day' },
+  new_orleans: { name: 'New Orleans (Street View)', id: 'xqdukYhcGEU', category: 'Urban Day' },
+  rio: { name: 'Rio (Copacabana)', id: '1wHvXwpc1Kk', category: 'Urban Day' },
+  venice_beach: { name: 'Los Angeles (Venice Beach)', id: 'EO_1LWqsCNE', category: 'Urban Day' },
+  kyoto: { name: 'Kyoto (Fushimi Inari)', id: 'MMeBDRfRHyA', category: 'Urban Day' },
 
   // Nature
   samui_lamai: { name: 'Koh Samui (Lamai Beach)', id: '3N3ZwIB_X4Y', category: 'Nature' },
@@ -36,12 +44,23 @@ export const CITIES = {
   monterey: { name: 'Jellyfish', id: 'eQ_foBERmzA', category: 'Nature' },
   maldives: { name: 'Maldives', id: '_BMi3usEwi8', category: 'Nature' },
   aurora: { name: 'Northern Lights (Lyngen)', id: 'cWP9YtkMSVI', category: 'Nature' },
+  fuji: { name: 'Mount Fuji (Lake Kawaguchi)', id: 'bdUbACCWmoY', category: 'Nature' },
+  swiss_alps: { name: 'Swiss Alps (Grimentz)', id: 'iCxfe27HpaY', category: 'Nature' },
+  niagara: { name: 'Niagara Falls', id: 'qx7gry390YA', category: 'Nature' },
+  bird_feeder: { name: 'Bird Feeder (Cornell Lab)', id: 'x10vL6_47Dw', category: 'Nature' },
+  tropical_reef: { name: 'Tropical Reef Aquarium', id: 'DHUnz4dyb54', category: 'Nature' },
+  waterfall: { name: 'Forest Waterfall', id: '1FbGw1pdqx0', category: 'Nature' },
 
   // Focus / Vibe
   iss: { name: 'Space (ISS)', id: '1NnJYU17ulc', category: 'Focus' },
   lofi: { name: 'Lofi Girl', id: 'rFZHOHl-L8A', category: 'Focus' },
   synthwave: { name: 'Synthwave Radio', id: '4xDzrJKXOOY', category: 'Focus' },
   train: { name: 'Norway Train', id: 'h-DHomUxU80', category: 'Focus' },
+  fireplace: { name: 'Fireplace', id: 'aeN0kuZ3bn0', category: 'Focus' },
+  rain_window: { name: 'Rain on Window', id: 'Gh8DvEtyB0Q', category: 'Focus' },
+  jazz_piano: { name: 'Jazz Piano', id: 'Dx5qFachd3A', category: 'Focus' },
+  classical: { name: 'Lofi Girl (Classical)', id: 'jXAEIWcGXwE', category: 'Focus' },
+  dutch_tram: { name: 'Dutch Tram Ride', id: 'HpgnXXHsmfE', category: 'Focus' },
 };
 
 export const DEFAULT_CITY = 'seoul_hangang';
