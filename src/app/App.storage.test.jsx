@@ -14,7 +14,7 @@ it('renders the complete local workspace and lets a user add a task when browser
   expect(await screen.findByText('Temporary data')).toBeTruthy();
   fireEvent.click(await screen.findByRole('button',{name:'Start without the tour'}));
   expect(screen.getByRole('button',{name:'Start focus'})).toBeTruthy();
-  fireEvent.change(screen.getByPlaceholderText('Add a task...'),{target:{value:'Memory-only task'}});
+  fireEvent.change(screen.getByPlaceholderText('Add a task…'),{target:{value:'Memory-only task'}});
   fireEvent.click(screen.getByRole('button',{name:'Add task'}));
   expect(await screen.findByText('Memory-only task')).toBeTruthy();
   expect(screen.queryByText('Something went wrong')).toBeNull();

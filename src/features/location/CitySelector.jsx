@@ -28,7 +28,7 @@ const extractYouTubeId = (input) => {
   return null;
 };
 
-const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoading = false, error = null, validationFailed = false }) => {
+const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoading = false, error = null, validationFailed = false, videoOn = true, onToggleVideo, soundOn = false, onToggleSound }) => {
   const { favoriteCities, toggleFavorite, addCustomLocation, removeCustomLocation, settings, setSettings } = useUserData();
 
   const { ask, askDialog } = useAskDialog();
@@ -219,6 +219,10 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
           )}
         </div>
 
+        <div className="scene-controls">
+          <button type="button" aria-pressed={videoOn} onClick={onToggleVideo}><Icon name={videoOn ? 'video' : 'video-off'} size={16} /> Live video</button>
+          <button type="button" aria-pressed={soundOn} disabled={!videoOn} onClick={onToggleSound}><Icon name={soundOn ? 'sound' : 'sound-off'} size={16} /> Scene sound</button>
+        </div>
         <div className="location-footer">
           <div className="atmosphere-collections">
             <button className="save-atmosphere" onClick={saveAtmosphere}>Save current atmosphere</button>
@@ -307,6 +311,11 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
 
       <style>{`
         .footer-header { width: 100%; color: var(--text-primary); background: transparent; font: inherit; }
+        .scene-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--glass-border); }
+        .scene-controls button { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0 0.95rem; border: 1px solid var(--glass-border); border-radius: 999px; background: transparent; color: var(--text-secondary); font-size: 0.82rem; }
+        .scene-controls button:hover:not(:disabled) { background: rgba(255,255,255,0.08); color: #fff; }
+        .scene-controls button[aria-pressed="true"] { border-color: rgba(255,113,107,0.55); background: var(--accent-soft); color: #fff; }
+        .scene-controls button:disabled { opacity: 0.5; cursor: not-allowed; }
         .location-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 1rem; }
         .atmosphere-collections { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
         .atmosphere-collections > div { display: flex; border: 1px solid var(--glass-border); border-radius: 999px; }
@@ -324,7 +333,7 @@ const CitySelector = ({ currentCity, currentCityLabel, cities, onSelect, isLoadi
           min-width: 200px;
           max-width: 90%;
           z-index: 100;
-          transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+          transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
           border-radius: 99px;
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }

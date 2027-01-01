@@ -263,7 +263,7 @@ The timer card is the signature component: a centered phase status, three-way mo
 
 ### Atmosphere Selector
 
-The location control starts as a centered pill labelled `Studying in …`. When expanded, it becomes a wide glass panel with saveable atmosphere collections, category tabs, an aligned location grid, favorites, custom-stream entry and an explicit retry/failure state for unavailable live video.
+The location control starts as a centered pill labelled `Studying in …`. When expanded, it becomes a wide glass panel with saveable atmosphere collections, category tabs, an aligned location grid, switches for live video and scene sound (video starts off for people who prefer less motion; sound always starts off), favorites, custom-stream entry and an explicit retry/failure state for unavailable live video.
 
 ### Audio Dock
 

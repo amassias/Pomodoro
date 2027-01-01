@@ -10,7 +10,7 @@ const postBack = (payload) => {
 
 const SpotifyCallback = () => {
     const ranRef = useRef(false);
-    const [status, setStatus] = useState('Completing Spotify login...');
+    const [status, setStatus] = useState('Completing Spotify login…');
 
     useEffect(() => {
         if (ranRef.current) return;

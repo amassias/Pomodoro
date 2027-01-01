@@ -88,7 +88,7 @@ export const ToastProvider = ({ children }) => {
               border: 1px solid var(--glass-border);
               border-radius: 14px;
               color: #fff;
-              font-family: var(--font-family, 'Outfit', sans-serif);
+              font-family: var(--font-family);
               font-size: 0.9rem;
               font-weight: 400;
               cursor: pointer;

@@ -21,7 +21,7 @@
     align-items: center;
 }
 
-.task-header h3 {
+.task-header h2 {
     font-size: 1.1rem;
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -36,7 +36,7 @@
     border-radius: 999px;
     font-size: 0.8rem;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 
 .archive-btn span { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; margin-left: 0.25rem; border-radius: 50%; background: rgba(255,255,255,0.1); }
@@ -234,14 +234,14 @@
 }
 .task-content { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 0.1rem; }
 .task-content small { color: var(--text-muted); font-size: 0.72rem; }
-.subtask-list { width: 100%; list-style: none; display: grid; gap: 0.25rem; margin: 0; padding: 0; color: var(--text-secondary); font-size: 0.8rem; }
+.subtask-list { width: 100%; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; margin: 0; padding: 0; color: var(--text-secondary); font-size: 0.8rem; }
 .subtask-list li { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; }
-.subtask-list input[type="checkbox"] { flex: 0 0 auto; position: relative; display: grid; place-items: center; width: 18px; height: 18px; margin: 0; appearance: none; border: 2px solid rgba(255,255,255,0.4); border-radius: 5px; cursor: pointer; }
-.subtask-list input[type="checkbox"]:checked { border-color: var(--accent-color); background: var(--accent-color); }
-.subtask-list input[type="checkbox"]:checked::before { content: ''; width: 4px; height: 8px; margin-top: -2px; border: solid #1a0807; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-/* The hit area is larger than the drawn box. */
-.subtask-list input[type="checkbox"]::after { content: ''; position: absolute; inset: -9px; }
-.subtask-name { flex: 1 1 auto; min-width: 0; padding: 0.2rem 0.35rem; margin-left: -0.35rem; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background-color 150ms ease-out, color 150ms ease-out; }
+.subtask-list input[type="checkbox"] { flex: 0 0 auto; position: relative; display: grid; place-items: center; width: 24px; height: 24px; margin: 0 0 0 -3px; appearance: none; border-radius: 6px; cursor: pointer; }
+.subtask-list input[type="checkbox"]:checked::after { border-color: var(--accent-color); background: var(--accent-color); }
+.subtask-list input[type="checkbox"]:checked::before { content: ''; z-index: 1; width: 4px; height: 8px; margin-top: -2px; border: solid #1a0807; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+/* An 18px box drawn inside a 24px target. */
+.subtask-list input[type="checkbox"]::after { content: ''; position: absolute; inset: 3px; border: 2px solid rgba(255,255,255,0.4); border-radius: 5px; }
+.subtask-name { flex: 1 1 auto; min-width: 0; padding: 0.2rem 0.35rem; margin-left: -0.35rem; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: text; overflow-wrap: anywhere; transition: background-color 150ms ease-out, color 150ms ease-out; }
 .subtask-name:hover { color: var(--text-primary); background: rgba(255,255,255,0.06); }
 .subtask-name:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .subtask-name.done { text-decoration: line-through; color: var(--text-muted); }
@@ -274,7 +274,7 @@
     cursor: pointer;
     font-size: 0.8rem;
     flex-shrink: 0;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 }
 
 /* Larger tap-target without changing the visual checkbox size.
@@ -445,7 +445,7 @@
     padding: 0.55rem 0.9rem;
     border-radius: 10px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     font-size: 0.95rem;
 }
 
@@ -491,7 +491,7 @@
     padding: 0.75rem 1rem;
     background: rgba(255,255,255,0.04);
     border-radius: 12px;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     border: 1px solid rgba(255,255,255,0.05);
 }
 
@@ -520,7 +520,7 @@
     justify-content: center;
     cursor: pointer;
     flex-shrink: 0;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     font-size: 0.95rem;
     line-height: 1;
 }
@@ -565,7 +565,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
     color: rgba(255, 255, 255, 0.6);
 }
 

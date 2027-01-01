@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://pomodoro-khaki-one.vercel.app/sitemap.xml

@@ -42,7 +42,7 @@ describe('TaskList interactions', () => {
     const user = userEvent.setup();
     render(<TaskList />);
 
-    await user.type(screen.getByPlaceholderText('Add a task...'), 'Prepare roadmap');
+    await user.type(screen.getByPlaceholderText('Add a task…'), 'Prepare roadmap');
     await user.click(screen.getByRole('button', { name: 'Add task' }));
     expect(screen.getByText('Prepare roadmap')).toBeTruthy();
     expect(mockData.settings.activeTaskId).toBe('task-1');
@@ -63,7 +63,7 @@ describe('TaskList interactions', () => {
     const user = userEvent.setup();
     render(<TaskList />);
 
-    await user.type(screen.getByPlaceholderText('Add a task...'), 'Write notes{Enter}');
+    await user.type(screen.getByPlaceholderText('Add a task…'), 'Write notes{Enter}');
     expect(mockData.tasks.map((task) => task.text)).toEqual(['Write notes']);
   });
 
@@ -99,7 +99,7 @@ it('preserves a task added while another task is completing', async () => {
   const user = userEvent.setup();
   render(<TaskList />);
   await user.click(screen.getByRole('button', { name: 'Complete First' }));
-  await user.type(screen.getByPlaceholderText('Add a task...'), 'Second{Enter}');
+  await user.type(screen.getByPlaceholderText('Add a task…'), 'Second{Enter}');
   await waitFor(() => expect(mockData.archivedTasks).toHaveLength(1), { timeout: 1000 });
   expect(mockData.tasks.map(task => task.text)).toEqual(['Second']);
 });

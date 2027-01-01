@@ -13,6 +13,7 @@
     "performance:check": "npm run build && node scripts/check-performance.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/outfit": "^6.0.1",
     "@supabase/supabase-js": "^2.89.0",
     "@vercel/analytics": "^1.4.0",
     "react": "^19.2.0",

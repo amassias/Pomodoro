@@ -8,7 +8,7 @@ const visit = directory => {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) visit(path);
-    else if (/\.(js|css|svg|webp|png|ogg|webmanifest)$/.test(path) && entry.name !== 'sw.js') files.push(path);
+    else if (/\.(js|css|svg|webp|png|woff2|ogg|webmanifest)$/.test(path) && entry.name !== 'sw.js' && entry.name !== 'social-card.png') files.push(path);
   }
 };
 visit(root);
