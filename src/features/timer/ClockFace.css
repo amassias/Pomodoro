@@ -1,0 +1,73 @@
+.time-display {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.clock-digit {
+  display: block;
+  width: .6em;
+  height: 1em;
+  text-align: center;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, black 10%, black 90%, transparent);
+}
+.clock-digit > span {
+  display: block;
+  position: relative;
+  height: 100%;
+}
+.clock-digit > span::after {
+  content: attr(data-outgoing);
+  position: absolute;
+  inset: 100% 0 auto;
+}
+
+/* The highlight moves on a single track, independent of label widths. */
+@media (min-width: 981px) {
+  #focus-timer .timer-modes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    width: min(100%, 24rem);
+    isolation: isolate;
+    position: relative;
+  }
+  #focus-timer .timer-modes::before {
+    content: '';
+    position: absolute;
+    inset: .35rem auto .35rem .35rem;
+    width: calc((100% - .7rem) / 3);
+    background: var(--phase);
+    border-radius: inherit;
+    box-shadow: inset 0 1px 1px #ffffff66, 0 3px 8px #0003;
+    transition: transform 390ms cubic-bezier(.22,1.22,.35,1), background-color 270ms ease;
+    z-index: -1;
+  }
+  #focus-timer.short-break .timer-modes::before { transform: translateX(100%); }
+  #focus-timer.long-break .timer-modes::before { transform: translateX(200%); }
+  #focus-timer .timer-modes button.active { background: transparent; color: #16121c; }
+  #focus-timer .timer-modes button:not(.active):hover { color: white; }
+  #focus-timer .primary-btn {
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 1px 1px #ffffff55, 0 6px 24px color-mix(in srgb, var(--phase) 16%, transparent);
+  }
+  #focus-timer .timer-progress i {
+    box-shadow: 0 0 9px currentColor;
+    transition: left 1s linear, color 240ms ease;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #focus-timer .primary-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, #ffffff50, transparent 70%);
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+  #focus-timer .primary-btn:hover::after {
+    transform: translateX(100%);
+    transition: transform 650ms ease-out;
+  }
+}

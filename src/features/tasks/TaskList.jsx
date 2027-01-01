@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Icon from '../../components/ui/Icon';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
 import { useAskDialog } from '../../components/ui/useAskDialog';
@@ -144,9 +144,29 @@ const TaskList = () => {
         setEditingSubtaskId(null);
     };
 
+    // Capture only explicit moves. Editing a task or typing must not trigger layout reads.
+    const listRef = useRef(null);
+    const positions = useRef(null);
+    const captureRows = () => {
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        positions.current = new Map(Array.from(listRef.current.children, row => [row, row.offsetTop]));
+    };
+    useLayoutEffect(() => {
+        if (!positions.current) return;
+        for (const [row, top] of positions.current) {
+            const delta = top - row.offsetTop;
+            if (delta && row.isConnected) row.animate?.(
+                [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }],
+                { duration: 280, easing: 'cubic-bezier(.2,.85,.25,1)' }
+            );
+        }
+        positions.current = null;
+    }, [tasks]);
+
     const reorderTask = (targetId) => {
         const sourceId = dragTaskIdRef.current;
         if (!sourceId || sourceId === targetId) return;
+        captureRows();
         setTasks(prev => {
             const sourceIndex = prev.findIndex(task => task.id === sourceId);
             const targetIndex = prev.findIndex(task => task.id === targetId);
@@ -160,6 +180,7 @@ const TaskList = () => {
     };
 
     const moveTask = (task, offset) => {
+        captureRows();
         setTasks(prev => moveItem(prev, task.id, offset));
         const position = tasks.findIndex(item => item.id === task.id) + offset + 1;
         setReorderNotice(`${task.text} moved to position ${position} of ${tasks.length}`);
@@ -226,7 +247,7 @@ const TaskList = () => {
             <div className="routine-bar">
                 {(Array.isArray(settings.routines) ? settings.routines : []).map(routine => <span key={routine.id} className="routine-chip"><button onClick={() => applyRoutine(routine)}>{routine.name}</button><button onClick={() => deleteRoutine(routine)} aria-label={`Delete routine ${routine.name}`}><Icon name="close" size={14} /></button></span>)}
             </div>
-            <ul className="task-list">
+            <ul ref={listRef} className="task-list">
                 {(!Array.isArray(tasks) || tasks.length === 0) && (
                     <li className="task-empty">
                         <strong>What’s your focus?</strong>

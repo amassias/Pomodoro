@@ -1,3 +1,4 @@
+import ClockFace from './ClockFace';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ALARM_SOUNDS, TICKING_SOUNDS } from '../../lib/sounds';
 import { requestNotificationPermission, showNotification } from '../../lib/notifications';
@@ -580,11 +581,6 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         .timer-progress span { transform-origin: left; mask: none; height: 2px; top: 6px; transition: transform 1s linear; }
         .timer-progress i { position: absolute; inset-block: -2px; width: 3px; border-radius: 4px; background: currentColor; transition: left 1s linear; }
         .timer-controls button { display: inline-flex; gap: .55rem; align-items: center; justify-content: center; }
-        .clock-digit { display: inline-block; }
-        @media (prefers-reduced-motion: no-preference) {
-          .clock-digit { animation: digit-in 180ms ease-out; }
-        }
-        @keyframes digit-in { from { opacity: .48; transform: translateY(-.13em); } }
         .timer-caption { margin: -0.4rem 0 0; color: var(--text-muted); font-size: 0.78rem; text-align: center; }
         .timer-modes {
           display: flex;
@@ -747,8 +743,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
             border: 1px solid #ffffff26;
             backdrop-filter: blur(20px);
           }
-          #focus-timer .timer-modes button { font-size: .94rem; padding: .8rem 1.35rem; }
-          #focus-timer .timer-modes .active { background: var(--phase); color: #16121c; }
+          #focus-timer .timer-modes button { font-size: .94rem; padding: .8rem .35rem; }
           #focus-timer .time-display {
             font-size: clamp(8rem, min(13.5vw, 22vh), 12.5rem);
             font-weight: 350;
@@ -782,19 +777,5 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
     </div>
   );
 };
-
-// Adapted from the per-digit approach of React Bits Counter for a fixed mm:ss clock.
-// Only changed digits remount, so the minute field stays still during a tick.
-function ClockFace({ minutes, seconds }) {
-  const format = value => String(Math.max(0, Number(value) || 0)).padStart(2, '0');
-  const time = `${format(minutes)}:${format(seconds)}`;
-  return (
-    <div className="time-display" role="timer" aria-label={time}>
-      {Array.from(time, (digit, index) => (
-        <span aria-hidden="true" className="clock-digit" key={`${index}-${digit}`}>{digit}</span>
-      ))}
-    </div>
-  );
-}
 
 export default Timer;
