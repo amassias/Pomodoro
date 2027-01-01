@@ -2,17 +2,32 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { loadYouTubeIframeApi } from '../../lib/youtubePlayer';
 
-const BackgroundVideo = ({ videoId, onVideoError }) => {
+const applySound = (player, soundOn) => {
+  if (soundOn) {
+    player?.unMute?.();
+    player?.setVolume?.(60);
+  } else {
+    player?.mute?.();
+  }
+};
+
+const BackgroundVideo = ({ videoId, soundOn = false, onVideoError }) => {
   const frameRef = useRef(null);
   const playerRef = useRef(null);
   const latestVideoIdRef = useRef(videoId);
   const onVideoErrorRef = useRef(onVideoError);
+  const soundOnRef = useRef(soundOn);
   const [status, setStatus] = useState('loading');
   const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     onVideoErrorRef.current = onVideoError;
   }, [onVideoError]);
+
+  useEffect(() => {
+    soundOnRef.current = soundOn;
+    applySound(playerRef.current, soundOn);
+  }, [soundOn]);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +81,7 @@ const BackgroundVideo = ({ videoId, onVideoError }) => {
                 try {
                   event.target.mute();
                   event.target.playVideo();
+                  applySound(event.target, soundOnRef.current);
                 } catch {
                   // ignore
                 }
@@ -113,7 +129,7 @@ const BackgroundVideo = ({ videoId, onVideoError }) => {
         player.loadVideoById(videoId);
       }
 
-      if (typeof player.mute === 'function') player.mute();
+      applySound(player, soundOnRef.current);
       if (typeof player.playVideo === 'function') player.playVideo();
     } catch {
       // ignore

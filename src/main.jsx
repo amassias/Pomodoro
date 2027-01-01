@@ -6,6 +6,7 @@ import { AuthProvider } from './providers/AuthProvider.jsx';
 import { UserDataProvider } from './providers/UserDataProvider.jsx';
 import { SharedSessionProvider } from './providers/SharedSessionProvider.jsx';
 import { ToastProvider } from './components/ui/Toast.jsx';
+import '@fontsource-variable/outfit/index.css';
 import './index.css';
 
 const App = lazy(() => import('./app/App.jsx'));

@@ -186,7 +186,7 @@ const TaskList = () => {
     return (
         <div id="focus-tasks" className="task-list-container glass-panel">
             <div className="task-header">
-                <h3>Tasks</h3>
+                <h2>Tasks</h2>
                 {archivedTasks.length > 0 && (
                     <button
                         className="archive-btn"
@@ -204,7 +204,7 @@ const TaskList = () => {
                     type="text"
                     value={newTask}
                     onChange={(e) => setNewTask(e.target.value)}
-                    placeholder="Add a task..."
+                    placeholder="Add a task…"
                     aria-label="New task"
                     className="task-input"
                 />

@@ -7,6 +7,7 @@ import CitySelector from '../features/location/CitySelector';
 import TaskList from '../features/tasks/TaskList';
 import DailyProgress from '../features/location/DailyProgress';
 import SharedSessionControl from '../features/shared/SharedSessionControl';
+import { browserLocalStorage } from '../lib/browserStorage';
 import { useUserData } from '../providers/UserDataProvider.jsx';
 import { hasCompletedOnboarding, setOnboardingCompleted } from '../lib/storage.js';
 import { useLiveLocations } from '../features/location/useLiveLocations';
@@ -24,6 +25,13 @@ const OnboardingTour = lazy(() => import('../features/onboarding/OnboardingTour'
 
 import AchievementWatcher from '../features/report/AchievementWatcher';
 import './App.css';
+
+const VIDEO_KEY = 'pomodoro-background-video';
+// People who ask for less motion start with the video off; an explicit choice wins.
+const isVideoInitiallyOn = () => {
+  const saved = browserLocalStorage.getItem(VIDEO_KEY);
+  return saved ? saved === 'on' : !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+};
 
 const SYNC_LABELS = {
   local: 'Local',
@@ -52,6 +60,15 @@ function App() {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
   const [showTour, setShowTour] = useState(false);
+  const [videoOn, setVideoOn] = useState(isVideoInitiallyOn);
+  // Browsers only allow sound after a click, so each visit starts muted.
+  const [sceneSoundOn, setSceneSoundOn] = useState(false);
+
+  const toggleVideo = () => {
+    browserLocalStorage.setItem(VIDEO_KEY, videoOn ? 'off' : 'on');
+    if (videoOn) setSceneSoundOn(false);
+    setVideoOn(!videoOn);
+  };
   useEffect(() => startThirdPartyPerformanceMonitoring(), []);
 
   // Once user data has loaded, show the welcome screen to each user who has not finished onboarding.
@@ -88,8 +105,8 @@ function App() {
 
   return (
     <div className="app-container">
-      {currentCity?.id ? (
-        <BackgroundVideo key={currentCity.id} videoId={currentCity.id} onVideoError={handleVideoError} />
+      {!videoOn ? <div className="still-background" aria-hidden="true" /> : currentCity?.id ? (
+        <BackgroundVideo key={currentCity.id} videoId={currentCity.id} soundOn={sceneSoundOn} onVideoError={handleVideoError} />
       ) : null}
 
       <div className="overlay">
@@ -97,7 +114,7 @@ function App() {
           <div className="brand-block">
             <span className="brand-mark" aria-hidden="true"></span>
             <div>
-              <strong>World Focus</strong>
+              <h1>World Focus</h1>
               <span>Make this session count</span>
             </div>
           </div>
@@ -114,7 +131,7 @@ function App() {
         {syncStatus === 'temporary' && <p role="status" className="storage-notice">Browser storage is unavailable. Your changes stay in this tab; export JSON from Insights before closing it.</p>}
         <main className="main-content">
           <div className="main-grid">
-            {userDataLoading ? <div className="timer-container glass-panel" role="status">Loading your workspace…</div> : <Timer key={userId ?? 'guest'} userId={userId} settings={settings} updateSettings={setSettings} />}
+            {userDataLoading ? <div className="timer-loading glass-panel" role="status">Loading your workspace…</div> : <Timer key={userId ?? 'guest'} userId={userId} settings={settings} updateSettings={setSettings} />}
             <TaskList />
           </div>
         </main>
@@ -127,6 +144,10 @@ function App() {
           isLoading={isValidatingLocations}
           error={locationsError}
           validationFailed={validationFailed}
+          videoOn={videoOn}
+          onToggleVideo={toggleVideo}
+          soundOn={sceneSoundOn}
+          onToggleSound={() => setSceneSoundOn(!sceneSoundOn)}
         />
       </div>
 

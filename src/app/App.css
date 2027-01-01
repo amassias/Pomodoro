@@ -17,7 +17,8 @@
   flex-direction: column;
   /* justify-content: space-between; Removed to allow absolute header */
   align-items: center;
-  padding: clamp(0.75rem, 2.5vw, 2rem);
+  --page-pad: clamp(0.75rem, 2.5vw, 2rem);
+  padding: max(var(--page-pad), env(safe-area-inset-top, 0px)) max(var(--page-pad), env(safe-area-inset-right, 0px)) max(var(--page-pad), env(safe-area-inset-bottom, 0px)) max(var(--page-pad), env(safe-area-inset-left, 0px));
   z-index: 10;
 }
 .focus-header {
@@ -27,11 +28,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  margin-bottom: 1rem;
   z-index: 110;
 }
 .brand-block { display: flex; align-items: center; gap: 0.75rem; flex: 0 0 auto; }
 .brand-block > div { display: flex; flex-direction: column; gap: 0.1rem; }
-.brand-block strong { font-size: 1rem; letter-spacing: -0.01em; white-space: nowrap; }
+.brand-block h1 { margin: 0; line-height: inherit; font-weight: 600; font-size: 1rem; letter-spacing: -0.01em; white-space: nowrap; }
+/* Same height as the timer that replaces it, so nothing below jumps. */
+.timer-loading { display: grid; place-items: center; min-height: 418px; color: var(--text-secondary); }
+/* Shown when the live video is off. */
+.still-background { position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 25% 15%, rgba(255, 113, 107, 0.16), transparent 42%), linear-gradient(145deg, #1a1e24, #07090c 70%); }
 .brand-block span:not(.brand-mark) { color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; }
 .brand-mark { flex: 0 0 auto; }
 .brand-mark { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-color); box-shadow: 0 0 18px var(--accent-color); }
@@ -159,7 +165,7 @@
 }
 /* The open atmosphere panel sits above the audio player, never over it. */
 @media (min-width: 981px) and (max-width: 1560px) {
-  .app-container .bottom-bar.location-menu-low.expanded { bottom: calc(80px + 1.5rem); max-height: calc(100vh - 80px - 3rem); }
+  .app-container .bottom-bar.location-menu-low.expanded { bottom: calc(80px + 1.5rem); max-height: calc(100vh - 80px - 8rem); }
 }
 @media (min-width: 981px) and (max-width: 1130px) {
   .main-content { padding-right: 130px; }
@@ -172,7 +178,7 @@
     width: min(100%, 620px);
   }
   /* One column is taller than the screen: the player and atmosphere bar follow the page instead of covering it. */
-  .app-container .main-content { padding-top: 1rem; margin-bottom: 1rem; }
+  .app-container .main-content { padding-top: 0; margin-bottom: 1rem; }
   .app-container .task-list-container { max-height: none; overflow-y: visible; }
   .app-container .overlay { min-height: 0; padding-bottom: 0.5rem; }
   .app-container .lofi-player, .app-container .spotify-player-wrapper { position: relative; left: auto; right: auto; bottom: auto; width: min(620px, calc(100% - 2rem)); margin: 0.75rem auto 1.5rem; transform: none !important; }
