@@ -1,9 +1,9 @@
 import { browserSessionStorage as sessionStorage } from './browserStorage';
 export const classifyThirdPartyResource = (url) => {
+  if (/\/api\/youtube\/radio/.test(url)) return 'lofi-radio';
   if (/youtube\.com|youtube-nocookie\.com|googlevideo\.com|ytimg\.com/.test(url)) return 'youtube';
   if (/supabase\.(co|in)/.test(url)) return 'supabase';
   if (/spotify\.com|scdn\.co/.test(url)) return 'spotify';
-  if (/zeno\.fm/.test(url)) return 'lofi-radio';
   return null;
 };
 

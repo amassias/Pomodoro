@@ -1,6 +1,7 @@
 import { cacheAccountState, mergeWorkspace, placeTasksOnce, readAccountCache, sameData, syncAccountState } from '../lib/accountSync';
 import { browserLocalStorage as localStorage } from '../lib/browserStorage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_CITY } from '../features/location/cities';
 import { supabase } from '../lib/supabase';
 import { readJson, removeKey, scopedKey, storageKeys, writeJson } from '../lib/storage';
 import { getLocalDateKey } from '../lib/date';
@@ -9,7 +10,6 @@ import { useAuth } from './AuthProvider.jsx';
 
 const UserDataContext = createContext(null);
 
-const DEFAULT_CITY = 'seoul_hangang';
 const DEFAULT_SPOTIFY_PLAYLIST = 'spotify:playlist:0vvXsWCC9xrXsKd4JyS05a';
 
 const getDefaultSettings = ({ userId }) => {

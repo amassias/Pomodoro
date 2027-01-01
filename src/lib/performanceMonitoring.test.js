@@ -5,7 +5,7 @@ describe('third-party performance monitoring', () => {
   it('classifies supported media and data providers', () => {
     expect(classifyThirdPartyResource('https://www.youtube.com/iframe_api')).toBe('youtube');
     expect(classifyThirdPartyResource('https://abc.supabase.co/rest/v1/user_state')).toBe('supabase');
-    expect(classifyThirdPartyResource('https://stream-156.zeno.fm/radio')).toBe('lofi-radio');
+    expect(classifyThirdPartyResource('https://example.test/api/youtube/radio')).toBe('lofi-radio');
   });
 
   it('aggregates request duration and transfer size', () => {

@@ -2,18 +2,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRainAudio } from "./useRainAudio";
 import { loadYouTubeIframeApi } from "../../lib/youtubePlayer";
 import lofiGirlImg from "../../assets/lofi-girl.webp";
+import { readJson, writeJson } from "../../lib/storage";
 import "./LofiPlayer.css";
+
+const VOLUME_KEY = "pomodoro-audio-volume";
 
 // Resolve a currently live broadcast; official website links can also expire.
 const LofiPlayer = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [source, setSource] = useState("radio");
-  const [open, setOpen] = useState(false);
+  const [radioMounted, setRadioMounted] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
 
-  const [volume, setVolume] = useState(50);
+  const [volume, setVolume] = useState(() => {
+    const saved = readJson(VOLUME_KEY, 50);
+    return Number.isFinite(saved) ? Math.min(100, Math.max(0, saved)) : 50;
+  });
   const cardRef = useRef(null);
   const isDraggingRef = useRef(false);
   const positionRef = useRef({ x: 0, y: 0 });
@@ -32,11 +38,12 @@ const LofiPlayer = () => {
   }, [playing]);
   useEffect(() => {
     volumeRef.current = volume;
+    writeJson(VOLUME_KEY, volume);
     player.current?.setVolume?.(volume);
   }, [volume]);
 
   useEffect(() => {
-    if (!open || source !== "radio") return;
+    if (!radioMounted || source !== "radio") return;
     let cancelled = false;
     const timeout = setTimeout(() => {
       if (!cancelled && !player.current) setError(true);
@@ -102,7 +109,7 @@ const LofiPlayer = () => {
       player.current?.destroy();
       player.current = null;
     };
-  }, [open, source, retry]);
+  }, [radioMounted, source, retry]);
 
   useEffect(() => {
     const pause = () => {
@@ -191,7 +198,7 @@ const LofiPlayer = () => {
     resume.current = false;
     player.current?.pauseVideo();
     setSource("rain");
-    setOpen(false);
+    setRadioMounted(false);
     setError(false);
     try {
       const started = await play();
@@ -211,9 +218,9 @@ const LofiPlayer = () => {
       } else startRain();
       return;
     }
-    if (!open) {
+    if (!radioMounted) {
       stop();
-      setOpen(true);
+      setRadioMounted(true);
       setError(false);
       return;
     }
@@ -233,7 +240,7 @@ const LofiPlayer = () => {
         </div>
         {error && source === "radio" && <button className="audio-fallback-btn" onClick={startRain}>Try rain ambience</button>}
         {source === "rain" && <button className="audio-fallback-btn" onClick={() => {
-          stop(); setPlaying(false); setSource("radio"); setOpen(true); setError(false);
+          stop(); setPlaying(false); setSource("radio"); setRadioMounted(true); setError(false);
         }}>Retry radio</button>}
       </div>
       <div className="player-controls">
@@ -250,7 +257,7 @@ const LofiPlayer = () => {
           </svg>
         </button>
       </div>
-      {open && source === "radio" && <div ref={host} className="lofi-audio-host" hidden aria-hidden="true" inert />}
+      {radioMounted && source === "radio" && <div ref={host} className="lofi-audio-host" hidden aria-hidden="true" inert />}
     </section>
   );
 };

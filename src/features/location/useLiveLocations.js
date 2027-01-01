@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { markBadYoutubeVideoId, readBadYoutubeVideoIds } from '../../lib/storage.js';
-import { CITIES } from './cities';
+import { CITIES, DEFAULT_CITY } from './cities';
 
 // Merges built-in and custom locations, checks which YouTube streams are live,
 // hides streams that failed recently and keeps the selected city on a playable stream.
@@ -163,7 +163,7 @@ export const useLiveLocations = ({ userId, userDataLoading, city, setCity, custo
       ? (visibleEntries.find(([, c]) => c?.category === previousCategory)?.[0] || null)
       : null;
 
-    const preferredKey = visibleCities.seoul_hangang ? 'seoul_hangang' : null;
+    const preferredKey = visibleCities[DEFAULT_CITY] ? DEFAULT_CITY : null;
     const firstVisibleKey = visibleEntries[0]?.[0] || null;
 
     const fallbackKey = sameCategoryFallbackKey || preferredKey || firstVisibleKey || null;
