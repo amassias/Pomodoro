@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
+import Icon from '../components/ui/Icon';
 import { Analytics } from '@vercel/analytics/react';
 import BackgroundVideo from '../features/location/BackgroundVideo';
 import Timer from '../features/timer/Timer';
@@ -166,11 +167,11 @@ function App() {
       </Suspense>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        <button onClick={() => document.querySelector('#focus-timer')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Timer</button>
-        <button onClick={() => document.querySelector('#focus-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Tasks</button>
-        <button onClick={() => window.dispatchEvent(new Event('open-report'))}>Insights</button>
-        <button onClick={() => setShowSettings(true)}>Settings</button>
-        <button onClick={() => setShowFeedbackModal(true)}>Feedback</button>
+        <button onClick={() => document.querySelector('#focus-timer')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><Icon name="timer" size={20} />Timer</button>
+        <button onClick={() => document.querySelector('#focus-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><Icon name="list" size={20} />Tasks</button>
+        <button onClick={() => window.dispatchEvent(new Event('open-report'))}><Icon name="chart" size={20} />Insights</button>
+        <button onClick={() => setShowSettings(true)}><Icon name="settings" size={20} />Settings</button>
+        <button onClick={() => setShowFeedbackModal(true)}><Icon name="message" size={20} />Feedback</button>
       </nav>
 
       {showSettings && (

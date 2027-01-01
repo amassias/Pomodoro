@@ -18,16 +18,17 @@
 }
 .preset-list { display: grid; gap: 0.4rem; margin-top: 0.65rem; }
 .preset-list > div { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; color: var(--text-secondary); font-size: 0.75rem; }
-.preset-list button { background: transparent; color: var(--accent-color); padding: 0.25rem; }
+.preset-list button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: transparent; color: var(--text-secondary); }
+.preset-list button:hover { background: rgba(255,255,255,0.08); color: #fff; }
 .shortcut-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 1.25rem; }
 .shortcut-grid label { display: grid; gap: 0.3rem; color: var(--text-muted); font-size: 0.72rem; }
 .shortcut-grid select { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid var(--glass-border); border-radius: 8px; padding: 0.45rem; }
 .modal-content {
     width: 100%;
-    max-width: 450px;
+    max-width: 500px;
     max-height: calc(100vh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    background: rgba(20, 20, 20, 0.95);
-    border-radius: 16px;
+    background: var(--glass-bg-strong);
+    border-radius: 20px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -37,18 +38,10 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     padding: 1.5rem 2rem 2rem;
 }
-.delight-numbered { counter-reset: setting-group-counter; }
-.delight-numbered > .setting-group { counter-increment: setting-group-counter; position: relative; }
-.delight-numbered > .setting-group h3::before { content: counter(setting-group-counter, decimal-leading-zero); margin-right: 0.6rem; font-variant-numeric: tabular-nums; color: var(--accent-color); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; }
-.delight-numbered .slider { transition: filter 150ms ease-out; }
-.delight-numbered .slider:hover, .delight-numbered .slider:focus-visible { filter: drop-shadow(0 0 6px var(--accent-soft)); }
-.delight-numbered .toggle-group input[type="checkbox"] { transition: transform 150ms ease-out; }
-.delight-numbered .toggle-group input[type="checkbox"]:hover { transform: scale(1.08); }
-.delight-numbered .sound-select, .delight-numbered select { transition: border-color 150ms ease-out, box-shadow 150ms ease-out; }
-.delight-numbered .sound-select:focus-visible, .delight-numbered select:focus-visible { box-shadow: var(--focus-ring); }
 @supports (max-height: 100dvh) {
     .modal-content {
         max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
@@ -60,42 +53,34 @@
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    padding: 1.5rem 2rem 1rem;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding: 1.25rem 1.5rem 1rem 2rem;
+    border-bottom: 1px solid var(--glass-border);
 }
 .modal-header h2 {
     margin: 0;
-}
-.close-btn {
-    background: transparent;
-    color: #fff;
-    font-size: 1.8rem;
-    border: none;
-    cursor: pointer;
-    padding: 0.5rem;
-    line-height: 1;
-    transition: color 0.2s;
-    flex-shrink: 0;
-}
-.close-btn:hover {
-    color: rgba(255,255,255,0.7);
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
 }
 .setting-group {
-    margin-bottom: 2.5rem;
-    padding-bottom: 2rem;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--glass-border);
 }
+.slider { min-height: 24px; background: transparent; }
+.slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.2); }
+.slider::-webkit-slider-thumb { margin-top: -6px; }
+.slider::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.2); }
 .setting-group:last-of-type {
     border-bottom: none;
     margin-bottom: 0;
     padding-bottom: 0;
 }
 .setting-group h3 {
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: var(--text-secondary);
-    margin-bottom: 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.9rem;
     margin-top: 0;
 }
 
@@ -110,7 +95,8 @@
     justify-content: space-between;
     gap: 1rem;
     cursor: pointer;
-    font-size: 0.95rem;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
     min-height: 44px;
 }
 .toggle-label input[type="checkbox"] {
@@ -145,20 +131,16 @@
 
 /* Sound Section Styles */
 .sound-section {
-    margin-bottom: 2rem;
-    padding: 1.5rem;
-    background: rgba(0,0,0,0.2);
-    border-radius: 12px;
+    margin-bottom: 1.5rem;
 }
 .sound-section:last-child {
     margin-bottom: 0;
 }
 .sound-section > label {
     display: block;
-    font-size: 0.95rem;
-    font-weight: 600;
-    margin-bottom: 1rem;
-    color: #fff;
+    font-size: 0.88rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
 }
 
 /* Slider Group Styles */
@@ -169,16 +151,14 @@
     margin-top: 1rem;
 }
 .slider-group label {
-    font-size: 0.9rem;
-    color: rgba(255,255,255,0.7);
+    font-size: 0.88rem;
+    color: var(--text-secondary);
     min-width: 60px;
 }
 .slider {
     flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: rgba(255,255,255,0.2);
-    outline: none;
+    min-width: 0;
+    border-radius: 8px;
     -webkit-appearance: none;
     appearance: none;
 }
@@ -190,7 +170,6 @@
     border-radius: 50%;
     background: white;
     cursor: pointer;
-    box-shadow: 0 0 8px rgba(255,255,255,0.4);
 }
 .slider::-moz-range-thumb {
     width: 18px;
@@ -199,11 +178,12 @@
     background: white;
     cursor: pointer;
     border: none;
-    box-shadow: 0 0 8px rgba(255,255,255,0.4);
 }
 .slider-value {
-    min-width: 40px;
+    min-width: 3.5rem;
     text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     font-weight: 600;
     font-size: 0.9rem;
 }
@@ -286,9 +266,10 @@
 
 /* Input Styles */
 .inputs-row {
-    display: flex;
-    gap: 1rem;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 0.75rem;
 }
 .input-wrapper {
     display: flex;
@@ -302,9 +283,8 @@
     color: var(--text-secondary);
 }
 
-input[type="number"],
-input[type="text"],
-select {
+.modal-content input[type="number"],
+.modal-content select {
     background: rgba(255,255,255,0.1);
     border: 1px solid rgba(255,255,255,0.2);
     padding: 0.7rem;
@@ -313,10 +293,8 @@ select {
     font-family: inherit;
     font-size: 1rem;
 }
-input[type="number"]:focus,
-input[type="text"]:focus,
-select:focus {
-    outline: none;
+.modal-content input[type="number"]:focus,
+.modal-content select:focus {
     border-color: var(--accent-color);
     background: rgba(255,255,255,0.15);
 }
@@ -397,7 +375,8 @@ select:focus {
 
 .help-text {
     font-size: 0.75rem;
-    color: rgba(255,255,255,0.5);
+    color: var(--text-secondary);
+    line-height: 1.5;
     margin: 0;
 }
 
@@ -420,8 +399,9 @@ select:focus {
     padding: 0.75rem 1rem;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
+    border-radius: 999px;
     color: #fff;
+    font-size: 0.88rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
@@ -430,13 +410,4 @@ select:focus {
 .tutorial-btn:hover {
     background: rgba(255, 255, 255, 0.15);
     border-color: rgba(255, 255, 255, 0.3);
-}
-
-kbd {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 4px;
-    padding: 0.15rem 0.35rem;
-    font-family: inherit;
-    font-size: 0.7rem;
 }

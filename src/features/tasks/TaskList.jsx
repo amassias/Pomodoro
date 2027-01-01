@@ -1,10 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Icon from '../../components/ui/Icon';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
 import { useAskDialog } from '../../components/ui/useAskDialog';
 import { moveItem } from '../../lib/moveItem.js';
 import { archiveTaskById } from '../../lib/tasks.js';
 import ArchiveDialog from './ArchiveDialog.jsx';
 import './TaskList.css';
+
+const formatDueDate = (value) => {
+    const [year, month, day] = String(value).split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(year === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+};
 
 const TaskList = () => {
     const { loading, tasks, setTasks, archivedTasks, setArchivedTasks, activeTask, settings, setSettings } = useUserData();
@@ -178,10 +186,7 @@ const TaskList = () => {
     return (
         <div id="focus-tasks" className="task-list-container glass-panel">
             <div className="task-header">
-                <div>
-                    <span className="section-eyebrow">Session plan</span>
-                    <h3>Tasks</h3>
-                </div>
+                <h3>Tasks</h3>
                 {archivedTasks.length > 0 && (
                     <button
                         className="archive-btn"
@@ -205,12 +210,12 @@ const TaskList = () => {
                 />
                 <input type="date" value={newTaskDueDate} onChange={(event) => setNewTaskDueDate(event.target.value)} className="task-date" aria-label="Task due date" />
                 <button type="submit" className="add-btn" aria-label="Add task">
-                    <span aria-hidden="true">+</span>
+                    <Icon name="plus" />
                 </button>
             </form>
             <div className="routine-bar">
                 <button onClick={saveRoutine} disabled={tasks.length === 0}>Save routine</button>
-                {(Array.isArray(settings.routines) ? settings.routines : []).map(routine => <span key={routine.id} className="routine-chip"><button onClick={() => applyRoutine(routine)}>{routine.name}</button><button onClick={() => deleteRoutine(routine)} aria-label={`Delete routine ${routine.name}`}>×</button></span>)}
+                {(Array.isArray(settings.routines) ? settings.routines : []).map(routine => <span key={routine.id} className="routine-chip"><button onClick={() => applyRoutine(routine)}>{routine.name}</button><button onClick={() => deleteRoutine(routine)} aria-label={`Delete routine ${routine.name}`}><Icon name="close" size={14} /></button></span>)}
             </div>
             <ul className="task-list">
                 {(!Array.isArray(tasks) || tasks.length === 0) && (
@@ -229,7 +234,7 @@ const TaskList = () => {
                         className={`task-item ${task.completed ? 'completed' : ''} ${activeTask?.id === task.id ? 'active-task' : ''} ${animatingTaskId === task.id ? 'animating' : ''} ${editingTaskId === task.id ? 'is-editing' : ''} ${confirmRemoveId === task.id ? 'is-confirming' : ''} ${addingSubtaskId === task.id ? 'is-adding-subtask' : ''}`}
                     >
                         <button className="checkbox-wrapper" onClick={() => toggleTask(task.id)} aria-label={`Complete ${task.text}`}>
-                            {task.completed && <span className="checkmark">✓</span>}
+                            {task.completed && <Icon name="check" size={14} />}
                         </button>
                         {editingTaskId === task.id ? (
                             <form className="task-edit-form" onSubmit={saveEditing}>
@@ -237,7 +242,7 @@ const TaskList = () => {
                                 <button type="submit">Save</button>
                             </form>
                         ) : (
-                            <div className="task-content"><span className="task-text">{task.text}</span>{task.dueDate && <small>Due {task.dueDate}</small>}</div>
+                            <div className="task-content"><span className="task-text">{task.text}</span>{task.dueDate && <small>Due {formatDueDate(task.dueDate)}</small>}</div>
                         )}
                         <div className="pomodoro-estimate" title="Focus sessions done / estimated" aria-label={`${task.completedPomodoros || 0} of ${task.estimatedPomodoros || 1} focus sessions`}>{task.completedPomodoros || 0}/{task.estimatedPomodoros || 1}</div>
 
@@ -249,8 +254,8 @@ const TaskList = () => {
                                 <button onClick={() => { if (addingSubtaskId === task.id) { cancelSubtask(); } else { setAddingSubtaskId(task.id); setSubtaskDraft(''); } }} aria-label={`Add subtask to ${task.text}`} aria-expanded={addingSubtaskId === task.id} aria-pressed={addingSubtaskId === task.id}>{addingSubtaskId === task.id ? 'Close' : 'Subtask'}</button>
                             </div>
                             <div className="task-action-group task-action-group-secondary">
-                                <button onClick={() => moveTask(task, -1)} disabled={index === 0} aria-label={`Move ${task.text} up`} title="Move up">↑</button>
-                                <button onClick={() => moveTask(task, 1)} disabled={index === tasks.length - 1} aria-label={`Move ${task.text} down`} title="Move down">↓</button>
+                                <button onClick={() => moveTask(task, -1)} disabled={index === 0} aria-label={`Move ${task.text} up`} title="Move up"><Icon name="chevron-up" size={16} /></button>
+                                <button onClick={() => moveTask(task, 1)} disabled={index === tasks.length - 1} aria-label={`Move ${task.text} down`} title="Move down"><Icon name="chevron-down" size={16} /></button>
                                 <button onClick={() => startEditing(task)} aria-label={`Edit ${task.text}`}>Edit</button>
                                 <div className="remove-trigger">
                                   {confirmRemoveId === task.id ? (

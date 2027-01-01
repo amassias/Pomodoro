@@ -76,7 +76,7 @@ describe('TaskList interactions', () => {
     render(<TaskList />);
 
     await user.click(screen.getByRole('button', { name: 'View archived tasks' }));
-    const dialog = screen.getByRole('dialog', { name: 'Archived Tasks' });
+    const dialog = screen.getByRole('dialog', { name: 'Archived tasks' });
     await user.click(within(dialog).getAllByRole('button', { name: 'Select task' })[0]);
     expect(within(dialog).getByText('1 selected')).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'Restore selected' }));

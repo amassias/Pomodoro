@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import Icon from '../../components/ui/Icon';
 import { ALARM_SOUNDS, TICKING_SOUNDS } from '../../lib/sounds';
 import { useAskDialog } from '../../components/ui/useAskDialog';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
@@ -100,9 +101,9 @@ const SettingsModal = ({ settings, updateSettings, onClose, onRestartTour }) => 
             <div ref={modalContentRef} className="modal-content glass-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
                 <div className="modal-header">
                     <h2 id="settings-title">Settings</h2>
-                    <button className="close-btn" onClick={handleClose} aria-label="Close settings">×</button>
+                    <button className="close-btn" onClick={handleClose} aria-label="Close settings"><Icon name="close" /></button>
                 </div>
-                <div className="modal-body delight-numbered">
+                <div className="modal-body">
 
                 <div className="setting-group">
                     <h3>Auto start</h3>
@@ -197,7 +198,7 @@ const SettingsModal = ({ settings, updateSettings, onClose, onRestartTour }) => 
                     }}>Save current durations</button>
                     <div className="preset-list">
                         {(Array.isArray(settings.customPresets) ? settings.customPresets : []).map(preset => (
-                            <div key={preset.id}><span>{preset.name} · {preset.focusDuration}/{preset.shortBreakDuration}/{preset.longBreakDuration}</span><button aria-label={`Delete ${preset.name}`} onClick={() => updateSettings({ ...settings, customPresets: settings.customPresets.filter(item => item.id !== preset.id) })}>×</button></div>
+                            <div key={preset.id}><span>{preset.name} · {preset.focusDuration}/{preset.shortBreakDuration}/{preset.longBreakDuration}</span><button aria-label={`Delete ${preset.name}`} onClick={() => updateSettings({ ...settings, customPresets: settings.customPresets.filter(item => item.id !== preset.id) })}><Icon name="close" size={16} /></button></div>
                         ))}
                     </div>
                 </div>

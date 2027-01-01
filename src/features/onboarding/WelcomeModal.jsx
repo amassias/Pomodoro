@@ -1,3 +1,4 @@
+import Icon from '../../components/ui/Icon';
 import React, { useRef } from 'react';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 
@@ -7,7 +8,6 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
   return (
     <div className="welcome-overlay" role="presentation">
       <div ref={dialogRef} className="welcome-modal glass-panel" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-        <div className="welcome-kicker"><span></span> Your focus space</div>
         <h1 id="welcome-title">Welcome to World Focus</h1>
         <p className="welcome-description">
           A calm place to do one meaningful thing at a time. Set the timer, choose your atmosphere, and begin.
@@ -15,15 +15,15 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
         
         <div className="welcome-features">
           <div className="feature">
-            <span className="feature-number">01</span>
+            <Icon name="timer" size={20} />
             <span><strong>Set your rhythm</strong><small>Focus sessions and intentional breaks</small></span>
           </div>
           <div className="feature">
-            <span className="feature-number">02</span>
+            <Icon name="target" size={20} />
             <span><strong>Choose one task</strong><small>Keep your attention anchored</small></span>
           </div>
           <div className="feature">
-            <span className="feature-number">03</span>
+            <Icon name="globe" size={20} />
             <span><strong>Shape the atmosphere</strong><small>Live places and ambient sound</small></span>
           </div>
         </div>
@@ -39,7 +39,7 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
         </div>
 
         <p className="welcome-hint">
-          <kbd>Space</kbd> to start/pause • <kbd>R</kbd> to reset • <kbd>M</kbd> to mute
+          <span><kbd>Space</kbd> start or pause</span> <span><kbd>R</kbd> reset</span> <span><kbd>M</kbd> mute</span>
         </p>
       </div>
 
@@ -82,14 +82,12 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
           }
         }
 
-        .welcome-kicker { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; color: var(--accent-color); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.16em; }
-        .welcome-kicker span { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-color); box-shadow: 0 0 14px var(--accent-color); }
-
-        h1 {
-          font-size: clamp(1.8rem, 6vw, 2.6rem);
+        .welcome-modal h1 {
+          font-size: clamp(1.7rem, 6vw, 2.3rem);
           font-weight: 600;
-          margin: 0 0 0.75rem 0;
-          letter-spacing: -0.04em;
+          line-height: 1.1;
+          margin: 0 0 0.75rem;
+          letter-spacing: -0.035em;
         }
 
         .welcome-description {
@@ -102,26 +100,16 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
         .welcome-features {
           display: flex;
           flex-direction: column;
-          gap: 0.75rem;
+          gap: 1rem;
           margin-bottom: 2rem;
           text-align: left;
         }
 
-        .feature {
-          display: flex;
-          align-items: center;
-          gap: 0.75rem;
-          padding: 0.5rem 0.75rem;
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255,255,255,0.06);
-          border-radius: 12px;
-          font-size: 0.9rem;
-        }
-
-        .feature-number { color: var(--accent-color); font-variant-numeric: tabular-nums; font-size: 0.7rem; }
-        .feature > span:last-child { display: flex; flex-direction: column; gap: 0.15rem; }
-        .feature strong { font-size: 0.86rem; }
-        .feature small { color: var(--text-muted); font-size: 0.72rem; }
+        .feature { display: flex; align-items: center; gap: 1rem; }
+        .feature .icon { color: var(--accent-color); }
+        .feature > span { display: grid; gap: 0.1rem; }
+        .feature strong { font-size: 0.95rem; font-weight: 600; }
+        .feature small { color: var(--text-secondary); font-size: 0.82rem; }
 
         .welcome-actions {
           display: flex;
@@ -140,15 +128,13 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
           border-radius: 99px;
           font-weight: 600;
           font-size: 1rem;
-          transition: all 0.2s;
         }
 
         .tour-btn:hover {
-          transform: scale(1.02);
-          box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+          background: #ff837d;
         }
 
-        .skip-btn {
+        .welcome-modal .skip-btn {
           background: transparent;
           color: var(--text-secondary);
           padding: 0.75rem;
@@ -156,7 +142,7 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
           transition: color 0.2s;
         }
 
-        .skip-btn:hover {
+        .welcome-modal .skip-btn:hover {
           color: #fff;
         }
 
@@ -164,26 +150,15 @@ const WelcomeModal = ({ onStartTour, onSkip }) => {
           margin-top: 1.5rem;
           font-size: 0.8rem;
           color: var(--text-secondary);
-          opacity: 0.7;
-          text-align: center;
-        }
-
-        kbd {
-          background: rgba(255, 255, 255, 0.1);
-          border: 1px solid rgba(255, 255, 255, 0.2);
-          border-radius: 4px;
-          padding: 0.2rem 0.4rem;
-          font-family: inherit;
-          font-size: 0.75rem;
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 0.4rem 1.1rem;
         }
 
         @media (max-width: 480px) {
           .welcome-modal {
             padding: 1.5rem;
-          }
-
-          h1 {
-            font-size: 1.5rem;
           }
 
           .welcome-hint { display: none; }

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import Icon from '../../components/ui/Icon';
 import { createPortal } from 'react-dom';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
 import { useAskDialog } from '../../components/ui/useAskDialog';
@@ -81,8 +82,8 @@ const ArchiveDialog = ({ onClose }) => {
         <div className="archive-modal-overlay" onClick={onClose}>
             <div ref={archiveDialogRef} className="archive-modal glass-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="archive-title">
                 <div className="archive-header">
-                    <h2 id="archive-title">Archived Tasks</h2>
-                    <button className="close-btn" onClick={onClose} aria-label="Close">✕</button>
+                    <h2 id="archive-title">Archived tasks</h2>
+                    <button className="close-btn" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
                 </div>
                 {archivedTasks.length > 0 && (
                     <div className="archive-toolbar">
@@ -133,7 +134,7 @@ const ArchiveDialog = ({ onClose }) => {
                                         aria-label={selectedArchivedIds.has(task.id) ? 'Unselect task' : 'Select task'}
                                         aria-pressed={selectedArchivedIds.has(task.id)}
                                     >
-                                        {selectedArchivedIds.has(task.id) ? '✓' : ''}
+                                        {selectedArchivedIds.has(task.id) && <Icon name="check" size={14} />}
                                     </button>
                                     <span className="task-text">{task.text}</span>
                                 </div>

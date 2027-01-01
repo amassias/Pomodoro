@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Icon from '../../components/ui/Icon';
 import { useUserData } from '../../providers/UserDataProvider.jsx';
 import Achievements from './Achievements';
 import ReflectionDialog from './ReflectionDialog';
@@ -237,14 +238,14 @@ const Report = () => {
 
     return (
       <div className="daily-tasks-section">
-        <h3>Tasks Completed on {formattedDate}</h3>
+        <h3>Tasks completed on {formattedDate}</h3>
         {tasksForDay.length === 0 ? (
           <p className="no-tasks">No tasks completed on this day.</p>
         ) : (
           <ul className="completed-task-list">
             {tasksForDay.map(task => (
               <li key={task.id} className="completed-task-item">
-                <span className="check-icon">✓</span>
+                <span className="check-icon"><Icon name="check" size={16} /></span>
                 <span className="task-text">{task.text}</span>
                 <span className="task-time">
                   {new Date(task.archivedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -280,26 +281,14 @@ const Report = () => {
           <div ref={reportModalRef} className="report-modal glass-panel" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="report-title">
             <div className="report-header">
               <h2 id="report-title">Insights</h2>
-              <button className="close-btn" onClick={closeReport} aria-label="Close">✕</button>
+              <button className="close-btn" onClick={closeReport} aria-label="Close"><Icon name="close" /></button>
             </div>
 
-            <div className="report-cards">
-              <div className="stat-card">
-                <div className="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></div>
-                <div className="stat-value">{stats.totalHours}h</div>
-                <div className="stat-label">Total hours</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg></div>
-                <div className="stat-value">{stats.pomodorosCompleted}</div>
-                <div className="stat-label">Focus sessions</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.2 1 2 2 2.3C10.5 8.5 11 5.5 12 3Z"/></svg></div>
-                <div className="stat-value">{stats.currentStreak}</div>
-                <div className="stat-label">Day streak</div>
-              </div>
-            </div>
+            <dl className="report-cards">
+              <div><dt><Icon name="timer" /> Total hours</dt><dd>{stats.totalHours}h</dd></div>
+              <div><dt><Icon name="check" /> Focus sessions</dt><dd>{stats.pomodorosCompleted}</dd></div>
+              <div><dt><Icon name="flame" /> Day streak</dt><dd>{stats.currentStreak}</dd></div>
+            </dl>
             <div className="weekly-insight" role="status">
               <div><span>This week</span><strong>{(weeklyComparison.currentMinutes / 60).toFixed(1)}h</strong></div>
               <div><span>Previous week</span><strong>{(weeklyComparison.previousMinutes / 60).toFixed(1)}h</strong></div>
@@ -311,6 +300,7 @@ const Report = () => {
                   : `${weeklyComparison.changePercent > 0 ? '↑' : '↓'} ${Math.abs(weeklyComparison.changePercent)}% versus last week`}
               </p>
             </div>
+            <div className="report-pair">
             <section className="weekly-goal" aria-labelledby="weekly-goal-title">
               <div><h3 id="weekly-goal-title">Weekly goal</h3><span>{(weeklyComparison.currentMinutes / 60).toFixed(1)}h of {(weeklyGoal / 60).toFixed(1)}h · {Math.round((weeklyComparison.currentMinutes / weeklyGoal) * 100)}%</span></div>
               <ol>
@@ -325,8 +315,9 @@ const Report = () => {
               <p>A full bar is one seventh of your weekly goal ({Math.round(dailyShare)} minutes).</p>
             </section>
             <section className="focus-heatmap"><div><h3>Focus consistency</h3><span>Last 28 days</span></div><div className="heatmap-grid">{heatmapDays.map(day => <span key={day.key} className={`heatmap-day level-${day.level}`} title={`${day.key}: ${day.minutes} minutes`} aria-label={`${day.key}: ${day.minutes} minutes`}></span>)}</div></section>
+            </div>
             {productivityPatterns.totalSessions > 0 && <section className="productivity-patterns" aria-label="Productivity patterns">
-              <h3>Patterns to use</h3>
+              <h3>Your patterns</h3>
               <div className="pattern-grid">
                 {productivityPatterns.bestHour && <p>Your strongest focus window is <strong>{String(productivityPatterns.bestHour.hour).padStart(2, '0')}:00–{String((productivityPatterns.bestHour.hour + 1) % 24).padStart(2, '0')}:00</strong>.</p>}
                 {productivityPatterns.bestWeekday && <p><strong>{productivityPatterns.bestWeekday.day}</strong> is your most productive day.</p>}
@@ -427,7 +418,7 @@ const Report = () => {
                   setArchivedTasks([]);
                 }
               }}>
-                Reset Data
+                Reset data
               </button>
             </div>
           </div>

@@ -6,6 +6,7 @@ const MusicProviderSettings = ({ settings, updateSettings }) => {
     const [playlists, setPlaylists] = useState([]);
     const [loadingPlaylists, setLoadingPlaylists] = useState(false);
     const [playlistError, setPlaylistError] = useState('');
+    const [connectError, setConnectError] = useState('');
     const spotifyRedirectUri = getRedirectUri();
 
     return (
@@ -29,8 +30,9 @@ const MusicProviderSettings = ({ settings, updateSettings }) => {
                             className="connect-btn"
                             disabled={connecting}
                             onClick={async () => {
+                                setConnectError('');
                                 if (!settings.spotifyClientId) {
-                                    alert('Please enter a Client ID first');
+                                    setConnectError('Spotify is not configured on this site.');
                                     return;
                                 }
 
@@ -43,11 +45,11 @@ const MusicProviderSettings = ({ settings, updateSettings }) => {
                                     const top = (window.screen.height / 2) - (height / 2);
                                     const popup = window.open(url, 'Spotify Login', `width=${width},height=${height},left=${left},top=${top}`);
                                     if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-                                        alert("Popup was blocked! Please allow popups for this website to connect to Spotify.");
+                                        setConnectError('The sign-in window was blocked. Allow popups for this site, then try again.');
                                     }
                                 } catch (err) {
                                     console.error('Spotify auth start failed', err);
-                                    alert('Could not start Spotify login. Please try again.');
+                                    setConnectError('Could not start the Spotify sign-in. Try again.');
                                 } finally {
                                     setConnecting(false);
                                 }
@@ -55,7 +57,8 @@ const MusicProviderSettings = ({ settings, updateSettings }) => {
                         >
                             {connecting ? 'Opening…' : 'Connect to Spotify'}
                         </button>
-                        {settings.spotifyToken && <span className="status-connected">Connected ✓</span>}
+                        {settings.spotifyToken && <span className="status-connected">Connected</span>}
+                        {connectError && <p className="playlist-error" role="alert">{connectError}</p>}
                     </div>
 
                     {settings.spotifyToken && (

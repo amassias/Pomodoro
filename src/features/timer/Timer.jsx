@@ -40,6 +40,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
   const configuredMinutesRef = useRef(getModeMinutes(initialSession?.mode ?? 'focus', settings));
   const lastSharedActivityRef = useRef(null);
   const durationMsRef = useRef(initialSession?.durationMs ?? getModeMinutes(initialSession?.mode ?? 'focus', settings) * 60 * 1000);
+  const [durationMs, setDurationMs] = useState(() => initialSession?.durationMs ?? getModeMinutes(initialSession?.mode ?? 'focus', settings) * 60 * 1000);
   const transitionRef = useRef(null);
   const completionHandledRef = useRef(false);
   const followedSinceRef = useRef(null);
@@ -56,6 +57,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
     durationMsRef.current = mins * 60 * 1000;
     remainingMsRef.current = mins * 60 * 1000;
     endAtRef.current = null;
+    setDurationMs(mins * 60 * 1000);
     setMode(nextMode);
     setIsActive(false);
     setMinutes(mins);
@@ -139,6 +141,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
     if (remainingMsRef.current <= 0) return;
     const extra = 5 * 60 * 1000;
     durationMsRef.current += extra;
+    setDurationMs(durationMsRef.current);
     remainingMsRef.current += extra;
     if (isActive && endAtRef.current) endAtRef.current += extra;
     const totalSeconds = Math.ceil(remainingMsRef.current / 1000);
@@ -182,6 +185,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
     durationMsRef.current = mins * 60 * 1000;
     remainingMsRef.current = mins * 60 * 1000;
     const timeoutId = setTimeout(() => {
+      setDurationMs(mins * 60 * 1000);
       setMinutes(mins);
       setSeconds(0);
     }, 0);
@@ -230,7 +234,10 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
       setIsActive(Boolean(remoteTimerState.isActive && remaining > 0));
       endAtRef.current = remoteTimerState.isActive ? remoteTimerState.endAt : null;
       remainingMsRef.current = remaining;
-      if (Number.isFinite(remoteTimerState.durationMs) && remoteTimerState.durationMs > 0) durationMsRef.current = remoteTimerState.durationMs;
+      if (Number.isFinite(remoteTimerState.durationMs) && remoteTimerState.durationMs > 0) {
+        durationMsRef.current = remoteTimerState.durationMs;
+        setDurationMs(remoteTimerState.durationMs);
+      }
       if (Number.isInteger(remoteTimerState.completedFocusSessions) && remoteTimerState.completedFocusSessions >= 0) pomodorosCompletedRef.current = remoteTimerState.completedFocusSessions;
       setMinutes(Math.floor(totalSeconds / 60));
       setSeconds(totalSeconds % 60);
@@ -420,6 +427,8 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
     }
   };
 
+  const elapsed = Math.min(1, Math.max(0, 1 - ((minutes * 60 + seconds) * 1000) / durationMs));
+
   return (
     <div id="focus-timer" className={`timer-container glass-panel ${mode !== 'focus' ? `break-mode ${mode === 'longBreak' ? 'long-break' : 'short-break'}` : 'focus-mode'}`}>
       <div className="timer-heading" aria-live="polite">
@@ -496,6 +505,7 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
       <div className="time-display">
         {String(Math.max(0, Number(minutes) || 0)).padStart(2, '0')}:{String(Math.max(0, Number(seconds) || 0)).padStart(2, '0')}
       </div>
+      <div className="timer-progress" aria-hidden="true"><span style={{ transform: `scaleX(${elapsed})` }} /></div>
       <p className="timer-caption">{sharedLocked ? 'Following the host timer.' : mode === 'focus' ? 'Protect this time. One thing at a time.' : 'Step away and let your attention reset.'}</p>
 
       <div className="timer-controls">
@@ -539,7 +549,11 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         .status-dot.active { background: var(--success-color); box-shadow: 0 0 12px var(--success-color); }
         .break-mode .status-dot.active { background: #54e0c4; box-shadow: 0 0 12px #54e0c4; }
         .long-break .status-dot.active { background: #9789ff; box-shadow: 0 0 12px #9789ff; }
-        .timer-caption { margin: -0.6rem 0 0; color: var(--text-muted); font-size: 0.78rem; text-align: center; }
+        .timer-progress { width: min(100%, 17rem); height: 3px; margin-top: -0.2rem; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,0.12); }
+        .timer-progress span { display: block; height: 100%; border-radius: inherit; background: var(--accent-color); transform-origin: left; transition: transform 1s linear; }
+        .break-mode .timer-progress span { background: #54e0c4; }
+        .long-break .timer-progress span { background: #a99eff; }
+        .timer-caption { margin: -0.4rem 0 0; color: var(--text-muted); font-size: 0.78rem; text-align: center; }
         .timer-modes {
           display: flex;
           gap: 0.25rem;
@@ -576,15 +590,14 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
           transform: translateY(0);
           pointer-events: auto;
         }
-        .session-option-grid { min-height: 0; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 0.6rem 1.25rem; padding-top: 0.75rem; }
-        .option-row { display: grid; gap: 0.3rem; justify-items: center; }
-        .option-row-label { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.14em; }
-        .timer-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
-        .timer-tools button { padding: 0.35rem 0.55rem; min-height: 36px; border-radius: 999px; background: transparent; color: var(--text-muted); font-size: 0.72rem; line-height: 1.2; border: 1px solid rgba(255,255,255,0.08); }
-        .timer-tools button:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
-        .calendar-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
-        .calendar-actions a, .calendar-actions button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0.35rem 0.55rem; border-radius: 999px; background: rgba(255,255,255,0.04); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.08); text-decoration: none; font-size: 0.72rem; line-height: 1.2; }
-        .calendar-actions a:hover, .calendar-actions button:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+        .session-option-grid { min-height: 0; overflow: hidden; display: grid; gap: 0.75rem; width: min(100%, 24rem); margin: 0 auto; text-align: left; }
+        .session-options.is-open .session-option-grid { padding: 0.75rem 4px 4px; }
+        .option-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.5rem; align-items: start; }
+        .option-row-label { color: var(--text-secondary); font-size: 0.8rem; line-height: 36px; }
+        .timer-tools, .calendar-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+        .timer-tools button, .calendar-actions a, .calendar-actions > button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0.35rem 0.75rem; border: 1px solid var(--glass-border); border-radius: 999px; background: rgba(255,255,255,0.04); color: var(--text-secondary); text-decoration: none; font-size: 0.78rem; line-height: 1.2; }
+        .timer-tools button:hover, .calendar-actions a:hover, .calendar-actions > button:hover { color: #fff; border-color: rgba(255,255,255,0.24); }
+        @media (max-width: 420px) { .option-row { grid-template-columns: 1fr; gap: 0.15rem; } .option-row-label { line-height: 1.6; } }
         .time-display {
           font-size: clamp(4.5rem, 9vw, 7rem);
           font-weight: 300;
@@ -602,7 +615,6 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         .session-options-toggle:hover { color: #fff; }
         .session-options-caret { width: 0; height: 0; border-top: 0.28rem solid transparent; border-bottom: 0.28rem solid transparent; border-left: 0.36rem solid currentColor; transform-origin: 35% 50%; transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1); }
         .session-options.is-open .session-options-caret { transform: rotate(90deg); }
-        .session-options .timer-tools button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 0.75rem; }
         .session-tools { display: flex; gap: 0.55rem; margin: -0.8rem 0 -0.4rem; }
         .session-tools button { background: transparent; color: var(--text-muted); min-height: 36px; padding: 0.4rem 0.6rem; border-radius: 8px; text-decoration: underline; text-decoration-color: rgba(255,255,255,0.3); text-underline-offset: 4px; font-size: 0.75rem; }
         .session-tools button:hover { color: #fff; }
@@ -618,9 +630,13 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
         .break-mode .primary-btn { background: #54e0c4; color: #062d2c; }
         .long-break .primary-btn { background: #a99eff; color: #181535; }
         .primary-btn:hover {
-          transform: scale(1.05);
+          transform: translateY(-1px);
+          background: #ff837d;
           box-shadow: 0 12px 30px rgba(255,113,107,0.24);
         }
+        .break-mode .primary-btn:hover { background: #74ecd4; box-shadow: 0 12px 30px rgba(84,224,196,0.2); }
+        .long-break .primary-btn:hover { background: #bbb2ff; box-shadow: 0 12px 30px rgba(151,137,255,0.22); }
+        .primary-btn:active { transform: scale(0.98); }
         .reset-btn {
           background: transparent;
           color: var(--text-secondary);
@@ -661,7 +677,6 @@ const Timer = ({ settings, updateSettings, userId = null }) => {
           .primary-btn {
             flex: 1;
             padding: 0.9rem 1rem;
-            letter-spacing: 1px;
           }
         }
 
